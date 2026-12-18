@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dirty Santa on Arrakis</title>
+<meta name="description" content="A phone game master for a Dune-themed Dirty Santa gift exchange, with a big board for the TV.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1a30">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23e8742a'/%3E%3Ccircle cx='16' cy='16' r='10' fill='%231b0b06'/%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:dark;
+  --night:#0b1a30; --deep:#13284a; --deeper:#0f2140; --line:#2b4672;
+  --sand:#f3dfb6; --dim:#b3b9c9; --spice:#f07f2c; --spice-d:#a34a12; --ink:#241003;
+  --top:env(safe-area-inset-top,0px); --bot:env(safe-area-inset-bottom,0px);
+  --side:max(16px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+}
+.r-atreides{--c:#1c5ca6;--ci:#fdeecb;--t:#92c5f5}
+.r-harkonnen{--c:#9c2a1a;--ci:#fde5d0;--t:#f59a82}
+.r-bene{--c:#593d86;--ci:#f6e8f7;--t:#cdb0ef}
+.r-lisan{--c:#f1aa2e;--ci:#2a1303;--t:#f8c558}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--night);color:var(--sand);font:16px/1.45 "Avenir Next","Segoe UI",Roboto,system-ui,sans-serif;min-height:100dvh;overflow-x:clip;overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent}
+body.held{overflow:hidden}
+h1,h2,h3,p{margin:0}
+h2{font-size:20px;line-height:1.2}
+button,input{font:inherit;color:inherit}
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none;cursor:pointer;border:0;background:none;text-align:inherit}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+svg{display:block}
+small{font-size:14px;color:var(--dim)}
+.wrap{width:100%;max-width:592px;margin-inline:auto;padding-inline:var(--side)}
+
+/* drawn lettering */
+.disp{display:inline-flex;flex-wrap:wrap;gap:.28em .5em;line-height:1;vertical-align:middle}
+.disp svg{height:1em;fill:none;stroke:currentColor;stroke-width:12;overflow:visible;flex:none}
+.disp.stack{flex-direction:column}
+.disp.mid{align-items:center;justify-content:center}
+
+/* buttons */
+.b{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:60px;width:100%;padding:10px 14px 12px;border-radius:16px;font-weight:700;font-size:18px;line-height:1.2;background:var(--deep);color:var(--sand);box-shadow:inset 0 0 0 1.5px var(--line);transition:transform .08s}
+.b small{font-weight:500;color:inherit;opacity:.85;margin-top:3px;font-size:14px}
+.b:active:not(:disabled){transform:translateY(3px)}
+.b.go{background:var(--spice);color:var(--ink);box-shadow:0 4px 0 var(--spice-d)}
+.b.sand{background:#e9cb92;color:var(--ink);box-shadow:0 4px 0 #94763f}
+.b.blue{background:#2a66b5;color:#fff;box-shadow:0 4px 0 #143a70}
+.b.red{background:#b23320;color:#fff;box-shadow:0 4px 0 #6a1a0e}
+.b.go:active:not(:disabled),.b.sand:active:not(:disabled),.b.blue:active:not(:disabled),.b.red:active:not(:disabled){box-shadow:none;transform:translateY(4px)}
+.b:disabled{background:#14233c;color:#8390a8;box-shadow:inset 0 0 0 1.5px #22344f}
+.b.big{min-height:76px;font-size:20px}
+.stackv{display:grid;gap:12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+
+/* top bar and dock */
+.bar{position:sticky;top:0;z-index:5;background:var(--night);padding-top:var(--top)}
+.bar .wrap{display:grid;grid-template-columns:96px minmax(0,1fr) 96px;align-items:center;height:54px}
+.bar p{text-align:center;font-weight:600;font-size:15px}
+.bar button{min-height:44px;display:flex;align-items:center;gap:7px;font-weight:600;font-size:16px;color:var(--sand)}
+.bar button:last-child{justify-content:flex-end}
+.bar button:disabled{color:#6d7a93}
+.bar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+main{padding-bottom:calc(28px + var(--bot))}
+main.docked{padding-bottom:calc(210px + var(--bot))}
+.dock{position:fixed;inset:auto 0 0;z-index:6;background:var(--night);border-top:1.5px solid var(--line);padding:14px 0 calc(16px + var(--bot))}
+.dock .wrap{display:grid;gap:14px}
+
+/* setup */
+.scene{position:relative;height:clamp(230px,36vh,310px);overflow:hidden;background:linear-gradient(#0b1a30,#1d3f73 62%,#c9602a)}
+.scene.sm{height:176px}
+.scene.sm .wrap{padding-top:14px}
+.scene.sm p{font-size:17px;margin-top:10px}
+.scene>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.scene .wrap{position:absolute;inset:0 0 auto;margin-inline:auto;padding-top:20px}
+.scene p{font-size:20px;font-weight:600;margin-top:14px;color:var(--sand)}
+section.s{padding-top:22px}
+.addrow{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:10px}
+input[type=text]{width:100%;min-height:56px;border-radius:14px;border:1.5px solid var(--line);background:var(--deeper);padding:0 16px;font-size:18px;color:#fff}
+input::placeholder{color:#93a0ba;opacity:1}
+.ratio{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}
+.ratio div{display:grid;justify-items:center;gap:4px;text-align:center;font-size:13px;line-height:1.2;color:var(--t)}
+.ratio b{font-size:22px;line-height:1;color:var(--sand)}
+.ratio svg{width:30px;height:30px;fill:currentColor}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;min-height:44px}
+.names{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.names li{display:grid;grid-template-columns:minmax(0,1fr) 52px;background:var(--deep);border-radius:14px;align-items:stretch;min-height:54px}
+.names .n{display:flex;align-items:center;gap:10px;padding:8px 0 8px 16px;font-weight:600;font-size:18px;width:100%;overflow-wrap:anywhere}
+.names .n small{margin-left:auto;color:var(--t,var(--dim));font-weight:600;text-align:right;flex:none;max-width:50%}
+.names .n svg{width:16px;height:16px;fill:none;stroke:#e9cb92;stroke-width:2.2;flex:none}
+.names .x{display:grid;place-items:center}
+.names .x svg{width:18px;height:18px;stroke:#a9b4ca;stroke-width:2.6;stroke-linecap:round}
+.names.pick .n{padding-right:14px;box-shadow:inset 0 0 0 2px var(--t,#6a86b4);border-radius:14px}
+#tvcode{font-size:28px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;text-align:center}
+#tvcode::placeholder{font-size:18px;font-weight:500;letter-spacing:0;text-transform:none}
+#tvstat:empty{display:none}
+.warn{background:#5a2a10;color:#ffe3c2;border-radius:14px;padding:12px 16px;margin-top:14px;font-size:15px}
+.empty{color:var(--dim);padding:14px 0}
+
+/* switch */
+.sw{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}
+.sw input{appearance:none;-webkit-appearance:none;width:54px;height:32px;border-radius:20px;background:#2b3d5c;margin:0;position:relative;flex:none;transition:background .15s;cursor:pointer}
+.sw input::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:var(--sand);transition:transform .15s}
+.sw input:checked{background:var(--spice)}
+.sw input:checked::after{transform:translateX(22px)}
+
+/* role cards */
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card{background:var(--c,#1b3358);color:var(--ci,var(--sand));border-radius:16px;padding:14px;min-height:112px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.card b{font-size:20px;line-height:1.15;overflow-wrap:anywhere;position:relative}
+.card span{font-size:15px;font-weight:600;position:relative}
+.card>svg{position:absolute;right:-12px;bottom:-14px;width:92px;height:92px;fill:currentColor;opacity:.2}
+.card.spin{opacity:.8}
+.card.set{animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.8)}}
+
+/* hero */
+.hero{position:relative;background:var(--c,#b4521d);color:var(--ci,#fff2d8);overflow:hidden;padding:22px 0 46px}
+.hero .sig{position:absolute;right:-26px;top:-10px;width:210px;height:210px;fill:currentColor;opacity:.16}
+.hero .dune{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:34px;fill:var(--night)}
+.hero .wrap{position:relative;animation:rise .4s ease-out}
+@keyframes rise{from{transform:translateY(14px);opacity:0}}
+.hero .nm{font-weight:800;line-height:1.04;letter-spacing:-.01em;overflow-wrap:anywhere;margin-top:4px}
+.hero .ro{display:flex;margin-top:14px}
+.hero .cx{margin-top:14px;font-size:16px;font-weight:500;max-width:34em}
+
+/* powers */
+.pw{min-height:72px;border-radius:16px;background:var(--deep);box-shadow:inset 0 0 0 2px var(--t);padding:10px 12px;display:grid;grid-template-columns:30px minmax(0,1fr);gap:2px 10px;align-items:center;width:100%}
+.pw svg{width:30px;height:30px;fill:var(--t);grid-row:span 2}
+.pw b{font-size:17px;line-height:1.15;align-self:end}
+.pw small{font-size:13px;line-height:1.2;align-self:start;color:var(--t)}
+.pw:disabled{box-shadow:inset 0 0 0 1.5px #22344f;background:#101f38}
+.pw:disabled b,.pw:disabled small{color:#8d99b0}
+.pw:disabled svg{fill:#4c5c78}
+
+/* player rows */
+.rows{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:34px minmax(0,1fr);gap:0 12px;width:100%;background:var(--deep);border-radius:16px;padding:12px 14px;align-items:start}
+.row.now{box-shadow:inset 0 0 0 2.5px var(--t)}
+.row>svg{width:34px;height:34px;fill:var(--t);margin-top:2px}
+.row .l1{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.row .l1 b{font-size:18px;overflow-wrap:anywhere}
+.row .l1 small{color:var(--t);flex:none;font-weight:600}
+.row .l2{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:2px;font-size:16px}
+.row .l2 span:first-child{overflow-wrap:anywhere}
+.row .none{color:#97a3ba}
+.pips{display:inline-flex;gap:4px;align-items:center;flex:none;font-size:14px;color:var(--dim)}
+.pips i{width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 2px #7e8fb0}
+.pips i.f{background:var(--spice);box-shadow:none}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:13px;font-weight:600;line-height:1;padding:6px 9px;border-radius:8px;background:#1d365f;color:var(--sand)}
+.tag.exp{background:#f3dfb6;color:#5a1405}
+.tag.lck{background:#f1aa2e;color:#2a1303}
+.tag.spc{background:var(--spice);color:var(--ink)}
+.tag.used{background:none;box-shadow:inset 0 0 0 1px #3a4c6d;color:#97a3ba;text-decoration:line-through}
+
+/* sheet */
+#sheet:empty,#over:empty,#splash:empty{display:none}
+#sheet{position:fixed;inset:0;z-index:20;background:rgba(4,10,22,.72);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:592px;max-height:88dvh;overflow:auto;overscroll-behavior:contain;background:#12264a;border-radius:24px 24px 0 0;padding:22px var(--side) calc(22px + var(--bot));animation:up .22s ease-out;outline:none}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h2{font-size:24px;margin-bottom:6px;overflow-wrap:anywhere}
+.sheet>p{color:#cfd5e2;margin-bottom:16px}
+.sheet .stackv{margin-top:16px}
+.sheet h3{font-size:16px;margin:20px 0 10px}
+.sheet .b{background-color:#1b3766}
+.sheet .b.go{background:var(--spice)}.sheet .b.sand{background:#e9cb92}.sheet .b.red{background:#b23320}.sheet .b.blue{background:#2a66b5}
+.opt{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:2px 12px;align-items:center;width:100%;min-height:64px;background:#1b3766;border-radius:16px;padding:10px 14px}
+.opt>svg{width:34px;height:34px;fill:var(--t);grid-row:span 2}
+.opt b{font-size:18px;line-height:1.2;align-self:end;overflow-wrap:anywhere}
+.opt small{grid-column:2;align-self:start;color:var(--t);font-weight:600}
+.opt .end{grid-row:1/span 2;grid-column:3;align-self:center;display:grid;justify-items:end;gap:6px}
+.opt.lone b{align-self:center;grid-row:span 2}
+.opt:active{transform:translateY(2px)}
+.opt.tr{box-shadow:inset 0 0 0 2px #f59a82}
+details{margin-top:16px;color:#cfd5e2;font-size:15px}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+details ul,.rules{margin:0;padding-left:20px}
+.rules li{margin-bottom:8px}
+.cfg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 0}
+.cfg+.cfg{border-top:1.5px solid #274271}
+.step{display:grid;grid-template-columns:52px 46px 52px;align-items:center;text-align:center}
+.step button{height:52px;border-radius:14px;background:#24467f;font-size:26px;font-weight:700;text-align:center;line-height:1}
+.step button:disabled{opacity:.4}
+.step output{font-size:20px;font-weight:700}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:66px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid #274271;font-size:15px}
+.log time{color:#aab6cd;font-size:14px;font-variant-numeric:tabular-nums}
+
+/* overlays */
+#over{position:fixed;inset:0;z-index:30;overflow:hidden auto;overscroll-behavior:contain;background:#150a06}
+.w{min-height:100%;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.w .wrap{position:relative;z-index:2}
+.w .foot{margin-top:auto;padding-block:18px calc(20px + var(--bot));display:grid;gap:12px}
+.w .maw{position:absolute;left:50%;top:0;width:min(128vw,620px);aspect-ratio:1;transform:translate(-50%,-30%)}
+.w .maw svg{width:100%;height:100%;animation:emerge 1.5s cubic-bezier(.15,.9,.3,1)}
+@keyframes emerge{from{transform:scale(.06) rotate(-80deg)}}
+.w .fall{position:absolute;inset:0;background:linear-gradient(transparent 24%,#150a06 56%)}
+.w .txt{padding-top:min(88vw,44vh)}
+.w .txt p{font-size:19px;line-height:1.4;margin-top:18px;font-weight:500}
+.ghost{width:100%;min-height:44px;color:#e9cb92;font-weight:600;text-align:center}
+.shake{animation:shake .11s linear 28}
+@keyframes shake{0%{transform:translate(0,0)}20%{transform:translate(-9px,5px) rotate(-.6deg)}40%{transform:translate(8px,-7px) rotate(.5deg)}60%{transform:translate(-6px,-5px)}80%{transform:translate(9px,6px) rotate(.4deg)}}
+.flood{min-height:100%;width:100%;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;text-align:center;padding:calc(24px + var(--top)) var(--side) calc(24px + var(--bot))}
+.flood p{font-size:24px;font-weight:700;line-height:1.25}
+.flood .b{max-width:420px}
+@keyframes slam{from{transform:scale(1.9);opacity:.2}}
+
+/* assign */
+.asg{min-height:100%;background:var(--night);padding-bottom:calc(150px + var(--bot))}
+.asg .say{position:sticky;top:0;z-index:3;background:var(--night);padding:calc(16px + var(--top)) 0 12px}
+.asg .say p{color:#cfd5e2}
+
+/* splash, toast */
+#splash{position:fixed;inset:0;z-index:40;display:grid;animation:fade .15s}
+#splash .flood{background:var(--c,#f0641c);color:var(--ci,#1d0a02)}
+#splash .disp{animation:slam .35s cubic-bezier(.2,1.5,.4,1)}
+@keyframes fade{from{opacity:0}}
+#toast{position:fixed;left:50%;top:calc(64px + var(--top));transform:translateX(-50%);z-index:50;background:#f3dfb6;color:#241003;font-weight:600;border-radius:14px;padding:12px 18px;width:max-content;max-width:calc(100vw - 32px);opacity:0;pointer-events:none;transition:opacity .2s;text-align:center}
+#toast.on{opacity:1}
+
+/* results */
+.win{background:var(--spice);color:var(--ink);padding:26px 0 48px;position:relative;overflow:hidden}
+.win .nm{font-size:40px;font-weight:800;line-height:1.05;overflow-wrap:anywhere;margin-top:18px}
+.win p{font-size:18px;font-weight:600;margin-top:8px}
+.win .dune{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:34px;fill:var(--night)}
+.row.spiced{background:var(--spice);color:var(--ink)}
+.row.spiced>svg{fill:var(--ink)}
+.row.spiced .l1 small{color:var(--ink)}
+.res .l2{font-size:18px;font-weight:600}
+
+/* TV board: every size is in --u, 1% of a 16:9 screen's width, so it reads the same on any TV */
+.tvwide{display:none}
+@media (min-width:900px){.tvwide{display:block;padding-top:22px}.tvnarrow{display:none}}
+.bar p{display:flex;align-items:center;justify-content:center;gap:8px}
+.bar p svg{width:20px;height:20px;color:#92c5f5;flex:none}
+.bar p svg[hidden]{display:none}
+#tv{position:fixed;inset:0;z-index:60;background:var(--night);overflow:hidden;--u:min(1vw,1.7778vh);--k:1;--n:3;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);font-size:calc(var(--u)*1.8);line-height:1.2}
+#tv:empty{display:none}
+#tvs,#tvo:not(:empty){position:absolute;inset:0}
+#tvo{z-index:3}
+#tv h2{font-size:calc(var(--u)*2.4)}
+#tv .tag{font-size:calc(var(--f,var(--u))*1.3);padding:.35em .6em;border-radius:.45em}
+.tvp{display:grid;grid-template-columns:34fr 66fr;height:100%}
+.tvp.many{grid-template-columns:24fr 76fr}
+.tvp.many .tvl{padding-inline:calc(var(--u)*2 + var(--sl)) calc(var(--u)*1.6)}
+.tvp.many .tvl .c,.tvp.many .tvl .nx{font-size:calc(var(--u)*1.8)}
+.tvl{position:relative;overflow:hidden;background:var(--c,#b4521d);color:var(--ci,#fff2d8);padding:calc(var(--u)*3) calc(var(--u)*2.6) calc(var(--u)*3) calc(var(--u)*3 + var(--sl));display:flex;flex-direction:column;justify-content:space-between;gap:calc(var(--u)*1.5)}
+.tvl .sig{position:absolute;right:calc(var(--u)*-6);top:calc(var(--u)*-5);width:calc(var(--u)*27);height:calc(var(--u)*27);fill:currentColor;opacity:.16}
+.tvl>*:not(.sig){position:relative}
+.tvl .a{font-size:calc(var(--u)*2.1);font-weight:700}
+.tvl .m{animation:rise .45s ease-out}
+.tvl h1{font-weight:800;line-height:1.02;letter-spacing:-.01em;overflow-wrap:anywhere;margin-bottom:calc(var(--u)*1.6)}
+.tvl .c{font-size:calc(var(--u)*2.2);line-height:1.3;font-weight:600;margin-top:calc(var(--u)*2)}
+.tvl .nx{font-size:calc(var(--u)*2);font-weight:700;overflow-wrap:anywhere}
+.tvl .nx small{display:block;font-size:calc(var(--u)*1.7);font-weight:600;color:inherit;opacity:.85;margin-bottom:.2em}
+.tvr{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:calc(var(--u)*1.5);padding:calc(var(--u)*2.4) calc(var(--u)*2.6 + var(--sr)) calc(var(--u)*2.4) calc(var(--u)*2.2);height:100%;min-height:0}
+.tvr.full{padding-left:calc(var(--u)*2.6 + var(--sl))}
+.tvh{display:flex;justify-content:space-between;align-items:center;gap:1em}
+.tvh p{font-size:calc(var(--u)*1.8);color:#c4cde0;font-weight:600}
+.tvg{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-auto-rows:minmax(min-content,1fr);gap:calc(var(--u)*.9);min-height:0;height:100%}
+.tvk{--f:calc(var(--u)*var(--k));background:var(--deep);border-radius:calc(var(--f)*1);padding:calc(var(--f)*.7) calc(var(--f)*1.1);display:flex;flex-direction:column;justify-content:center;gap:calc(var(--f)*.4)}
+.tvk .h{display:flex;align-items:center;gap:.4em;font-size:calc(var(--f)*1.9);line-height:1.12}
+.tvk .h svg{width:1.25em;height:1.25em;fill:var(--t,currentColor);flex:none}
+.tvk .h b{flex:1}
+.tvk p{font-size:calc(var(--f)*2.3);font-weight:800;line-height:1.1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;padding-bottom:.2em;margin-bottom:-.12em}
+.tvk p.no{font-size:calc(var(--f)*1.7);font-weight:500;color:#a7b2c8}
+.tvk .tags{margin-top:calc(var(--f)*.2);gap:.35em}
+.tvg.any .tvk{overflow-wrap:anywhere}
+.tvk.has{background:var(--c,#1b3358);color:var(--ci,var(--sand))}
+.tvk.has .h svg{fill:currentColor}
+.tvk.now{box-shadow:0 0 0 calc(var(--u)*.45) #fff}
+.tvk.hit{animation:hit 1.1s ease-out 2.6s 3}
+@keyframes hit{0%{box-shadow:0 0 0 0 #fff}40%{box-shadow:0 0 0 calc(var(--u)*.7) #fff}}
+.tvk.set{animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+.tvk .pips{gap:.22em;color:inherit;font-size:.8em}
+.tvk .pips i{width:.8em;height:.8em;box-shadow:inset 0 0 0 .14em currentColor}
+.tvk .pips i.f{background:currentColor}
+.tvk .tag.off{background:#0b1a30;color:#f3dfb6}
+.tvk .tag.used{color:inherit;box-shadow:inset 0 0 0 .1em currentColor}
+.tvk.has.r-lisan .tag.lck,.tvk.has.r-lisan .tag.spc{background:#2a1303;color:#f8c558}
+.tvk.spiced{background:var(--spice);color:var(--ink)}
+.tvf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(var(--u)*1.2)}
+.tvf div{display:grid;grid-template-columns:calc(var(--u)*3) minmax(0,1fr);column-gap:calc(var(--u)*.8);align-items:center;color:var(--t)}
+.tvf svg{width:calc(var(--u)*3);height:calc(var(--u)*3);fill:currentColor;grid-row:span 2}
+.tvf b{font-size:calc(var(--u)*1.7);line-height:1.15;color:var(--sand);align-self:end}
+.tvf span{font-size:calc(var(--u)*1.5);line-height:1.15;font-weight:600;align-self:start}
+.tvf .out{opacity:.5}
+.tvz{position:relative;height:100%;background:linear-gradient(#0b1a30,#1d3f73 62%,#c9602a);overflow:hidden}
+.tvz>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tvz .in{position:absolute;inset:calc(var(--u)*4) auto calc(var(--u)*4) calc(var(--u)*4 + var(--sl));width:calc(var(--u)*58);display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:calc(var(--u)*2)}
+.tvz h2{font-size:calc(var(--u)*3)!important}
+.tvz .in>p{font-size:calc(var(--u)*2.4);line-height:1.35;max-width:22em}
+.tvz .code{font-size:calc(var(--u)*13);line-height:1;font-weight:800;letter-spacing:.08em;color:#fff}
+.tvz .tvg{align-content:start;grid-auto-rows:min-content}
+.tvw{position:relative;height:100%;background:#150a06;overflow:hidden}
+.tvw .maw{position:absolute;right:calc(var(--u)*-16);top:50%;width:calc(var(--u)*66);aspect-ratio:1;transform:translateY(-50%)}
+.tvw .maw svg{width:100%;height:100%;animation:emerge 1.5s cubic-bezier(.15,.9,.3,1)}
+.tvw .x{position:absolute;inset:0 auto 0 calc(var(--u)*4 + var(--sl));width:calc(var(--u)*46);display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u)*2.2)}
+.tvw .x p{font-size:calc(var(--u)*2.8);line-height:1.3;font-weight:600}
+#tv .flood{height:100%;gap:calc(var(--u)*4);padding:calc(var(--u)*3)}
+#tv .flood p{font-size:calc(var(--u)*4.2);max-width:22em;overflow-wrap:anywhere}
+#tvo .flood{background:var(--c,#f0641c);color:var(--ci,#1d0a02);animation:fade .15s}
+#tvo .disp{animation:slam .35s cubic-bezier(.2,1.5,.4,1)}
+#tvb{position:absolute;z-index:4;right:calc(16px + var(--sr));bottom:16px;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:10px;font-size:16px;opacity:0;pointer-events:none;transition:opacity .25s}
+#tvb.on,#tvb:focus-within{opacity:1;pointer-events:auto}
+#tvb button,#tvb span:not(:empty){min-height:44px;display:flex;align-items:center;padding:8px 16px;border-radius:12px;background:#f3dfb6;color:#241003;font-weight:700}
+.still .m,.still .maw svg,.still .shake,.still .disp{animation:none!important}
+
+@media (prefers-reduced-motion:reduce){
+  .shake,.hero .wrap,.sheet,.w .maw svg,.card.set,#splash,#splash .disp,.flood .disp,.tvl .m,.tvk.hit,.tvk.set,.tvw .maw svg,#tvo .flood,#tvo .disp{animation:none!important}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet"></div>
+<div id="over"></div>
+<div id="splash"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="tv"></div>
+
+<script>
+'use strict';
+/* ============================================================
+   DATA
+   ============================================================ */
+const KEY = 'dirty-santa-arrakis-v1';
+const ROLES = {
+  lisan:     {name:'Lisan al-Gaib', power:'Ride the Worm', tip:'Take any gift from anyone'},
+  bene:      {name:'Bene Gesserit', power:'The Voice',     tip:'Make someone swap or steal'},
+  atreides:  {name:'Atreides',      power:'Loyalty',       tip:'Block a steal from another Atreides'},
+  harkonnen: {name:'Harkonnen',     power:'Treachery',     tip:'Steal a locked gift, or from your own house'}
+};
+const ROLE_IDS = Object.keys(ROLES);
+const DEFAULTS = {lockLimit:3, sound:true};
+const MIN_PLAYERS = 4;
+
+const SIGIL = {
+  atreides:'<path d="M24 9l4 9 18-7-9 16-7 1 4 12-10-6-10 6 4-12-7-1L2 11l18 7z"/>',
+  harkonnen:'<path d="M7 5c-2 16 5 23 13 25v13h8V30c8-2 15-9 13-25-3 9-7 14-13 15V9h-8v11C14 19 10 14 7 5z"/>',
+  bene:'<path fill-rule="evenodd" d="M3 25C12 10 36 10 45 25 36 39 12 39 3 25zm21-8.500a8.500 8.500 0 100 17 8.500 8.500 0 000-17zm0 5a3.500 3.500 0 110 7 3.500 3.500 0 010-7z"/>',
+  lisan:'<path d="M29 4A20 20 0 1 0 44 31 16 16 0 1 1 29 4z"/><circle cx="36" cy="17" r="4.500"/>'
+};
+const sig = (r, cls='') => `<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true">${SIGIL[r]||''}</svg>`;
+const ICON = {
+  undo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg>',
+  menu:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  lock:'<svg viewBox="0 0 24 24" role="img" aria-label="Pre-assigned"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>',
+  x:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  tv:on => `<svg id="tvicon" viewBox="0 0 24 24" role="img" aria-label="TV connected" ${on ? '' : 'hidden'}><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg>`
+};
+const DUNE = '<svg class="dune" viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20C60 2 110 4 170 18s120 14 230-12v28H0z"/></svg>';
+
+/* Drawn lettering: each glyph is [width, path] on a 100-high grid */
+const GL = {
+  A:[90,'M6 98L45 8L84 98'],B:[78,'M50 50a22 22 0 010 44H6V6H50a22 22 0 010 44H6'],C:[78,'M76 6H50a44 44 0 000 88H76'],
+  D:[82,'M6 6V94H32a44 44 0 000-88z'],E:[76,'M74 6H50a44 44 0 000 88H74M8 50H68'],F:[66,'M6 98V6H66M6 50H56'],
+  G:[84,'M80 6H50a44 44 0 000 88H78V52H50'],H:[82,'M6 2V98M76 2V98M6 50H76'],I:[12,'M6 2V98'],J:[60,'M54 2V66a24 28 0 01-50 4'],
+  K:[76,'M6 2V98M72 4L14 52L74 97'],L:[62,'M6 2V94H62'],M:[100,'M6 98V10L50 66L94 10V98'],N:[86,'M6 98V48a37 42 0 0174 0V98'],
+  O:[92,'M46 6a40 44 0 100 88 40 44 0 100-88'],P:[74,'M6 98V6H46a23 23 0 010 46H6'],Q:[94,'M46 6a40 44 0 100 88 40 44 0 100-88M58 62L92 98'],
+  R:[78,'M6 98V6H46a23 23 0 010 46H6M42 52L74 98'],S:[74,'M72 6H28a22 22 0 000 44H46a22 22 0 010 44H4'],T:[80,'M0 6H80M40 6V98'],
+  U:[86,'M6 2V52a37 42 0 0074 0V2'],V:[86,'M4 3L43 90L82 3'],W:[112,'M4 3L31 88L56 24L81 88L108 3'],X:[80,'M5 3L75 97M75 3L5 97'],
+  Y:[82,'M4 3L41 54L78 3M41 54V98'],Z:[76,'M4 6H68L8 94H74'],
+  0:[84,'M42 6a36 44 0 100 88 36 44 0 100-88'],1:[38,'M2 24L30 8V98'],2:[76,'M6 6H46a22 22 0 010 44H30a24 24 0 00-24 24V94H74'],
+  3:[74,'M6 6H46a22 22 0 010 44H22M46 50a22 22 0 010 44H4'],4:[80,'M60 98V8L6 70H78'],5:[74,'M70 6H10V44H44a25 25 0 010 50H4'],
+  6:[78,'M66 6C30 10 8 36 8 66a31 28 0 1062 0 30 27 0 00-60-6'],7:[74,'M2 6H68L26 98'],8:[78,'M39 6a22 22 0 100 44 22 22 0 100-44M39 50a28 22 0 100 44 28 22 0 100-44'],
+  9:[78,'M12 94C48 90 70 64 70 34a31 28 0 10-62 0 30 27 0 0060 6'],'-':[40,'M2 50H38'],'!':[12,'M6 2V66M6 84V98'],'?':[60,'M5 28a26 22 0 0126-22h2a22 22 0 010 44h-3V68M30 84V98'],"'":[12,'M6 2V24']
+};
+function disp(t, max=40, o={}) {
+  const ws = t.toUpperCase().split(' ').map(w => {
+    let x = 0, g = '';
+    for (const ch of w) { const q = GL[ch]; if (!q) continue; g += `<path transform="translate(${x} 0)" d="${q[1]}"/>`; x += q[0] + 17; }
+    return [x - 17, g];
+  });
+  const wide = Math.max(...ws.map(w => w[0])) / 100;
+  /* o.tv = room available on the TV board, in --u; there max is in --u too */
+  const size = o.tv ? `calc(var(--u)*${Math.min(max, o.tv / wide).toFixed(2)})` : `min(${max}px,calc((min(100vw,592px) - 48px)/${wide.toFixed(2)}))`;
+  return `<span class="disp ${o.stack?'stack':''} ${o.mid?'mid':''}" role="img" aria-label="${esc(t)}" style="font-size:${size}">`
+    + ws.map(w => `<svg viewBox="0 0 ${w[0]} 100" style="width:${w[0]/100}em" aria-hidden="true">${w[1]}</svg>`).join('') + '</span>';
+}
+
+/* The sandworm's mouth: rings of teeth closing on the dark */
+function mawInner() {
+  const ring = (ro, ri, n, off, fill) => {
+    let d = '';
+    for (let i = 0; i < n; i++) {
+      const a = (i + off) / n * Math.PI * 2, h = Math.PI / n * .86, p = (r, q) => `${(Math.cos(q)*r).toFixed(1)} ${(Math.sin(q)*r).toFixed(1)}`;
+      d += `M${p(ro, a-h)}L${p(ri, a)}L${p(ro, a+h)}z`;
+    }
+    return `<path d="${d}" fill="${fill}"/>`;
+  };
+  return '<circle r="100" fill="#6d3315"/><path d="M-100 0a100 100 0 01200 0 108 92 0 00-200 0z" fill="#c9733a"/><circle r="88" fill="#8f4720"/><circle r="80" fill="#4b1d0c"/>'
+    + ring(81, 46, 26, 0, '#f0d8a8') + '<circle r="61" fill="#35140a"/>' + ring(62, 33, 20, .5, '#d9b077')
+    + '<circle r="44" fill="#200a05"/>' + ring(45, 21, 15, 0, '#a8743f') + '<circle r="24" fill="#0c0302"/>';
+}
+const maw = () => `<svg viewBox="-100 -100 200 200" aria-hidden="true">${mawInner()}</svg>`;
+
+const SCENE = `<svg viewBox="0 0 400 300" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+<g fill="#f3dfb6"><circle cx="62" cy="166" r="1.500"/><circle cx="186" cy="24" r="1.500"/><circle cx="212" cy="60" r="1.200"/><circle cx="118" cy="172" r="1.200"/><circle cx="376" cy="40" r="1.600"/><circle cx="196" cy="128" r="1.200"/></g>
+<path d="M-1600 300v-86c140-28 300-28 440 0s300 28 440 0 220-28 340 0 310 28 380 0C70 186 150 190 220 210s120 12 180-6h1200v96z" fill="#a8502a"/>
+<path d="M236 300c-6-60 4-110 60-118 60-8 82 40 84 118z" fill="#5a2810"/><path d="M236 300c-4-50 4-96 40-112-18 34-18 74-12 112z" fill="#c9733a"/>
+<g transform="translate(304 150) scale(.84)">${mawInner()}</g>
+<g transform="translate(304 150) rotate(16)"><path d="M-46-70C-34-118 4-140 52-120 30-112 34-92 44-70z" fill="#c22a1c"/><path d="M14-132c14 0 26 4 38 12C30-112 34-92 44-70H26C20-96 12-114 14-132z" fill="#8c1a10"/><rect x="-56" y="-78" width="112" height="20" rx="10" fill="#fff3da"/><circle cx="56" cy="-117" r="12" fill="#fff3da"/></g>
+<path d="M-1600 300v-48c160 24 320 24 480 0s320-24 480 0 560 34 640 0C60 226 130 224 190 244s140 22 210-6h1200v62z" fill="#7c3416"/><path d="M0 252C60 226 130 224 190 244c-50 0-120 22-190 8z" fill="#e58a45"/>
+<path d="M-1600 302v-16c500 0 1330 72 1600 0C90 262 220 266 400 278h1200v24z" fill="#0b1a30"/></svg>`;
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let S = fresh(), cfg = {...DEFAULTS}, undo = [], storageOK = true;
+let ui = {sheet:null, anim:null, key:'', preassign:false};
+/* TV: tv = this device is the TV, side = this phone is showing the board, tvs = TVs connected,
+   armed = this device has made a move, so its game is the one to send */
+let tv = false, side = false, tvs = 0, armed = false, got = null, net = '', evs = [], evN = 0;
+
+function fresh(players=[]) {
+  return {phase:'setup', players, gifts:[], order:[], idx:-1, queue:[], worm:null, final:null, spice:null, log:[], seq:(players.length+1)*10 + 1};
+}
+function save() {
+  if (tv) return; /* a TV only shows the phone's game; it must never overwrite a game saved here */
+  try { localStorage.setItem(KEY, JSON.stringify({S, cfg, undo})); storageOK = true; }
+  catch (e) {
+    try { undo = undo.slice(-10); localStorage.setItem(KEY, JSON.stringify({S, cfg, undo})); storageOK = true; }
+    catch (e2) { storageOK = false; }
+  }
+}
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (d && d.S && Array.isArray(d.S.players)) {
+      S = {...fresh(), ...d.S}; cfg = {...DEFAULTS, ...d.cfg}; undo = Array.isArray(d.undo) ? d.undo : [];
+      calmWorm();
+    }
+  } catch (e) { /* unreadable save: start clean */ }
+}
+/* Games saved before the scramble was dropped: a called worm becomes a pick, a random one just ends */
+function calmWorm() {
+  const w = S.worm; if (!w) return;
+  if (w.by) { S.worm = {by:w.by, stage:w.stage === 'pick' ? 'pick' : 'alert'}; return; }
+  S.worm = null;
+  if (S.phase === 'play' && !S.queue.length) advance();
+}
+/* Every change that can be undone goes through commit() */
+function commit(label, fn) {
+  const snap = JSON.stringify(S);
+  const r = fn();
+  undo.push({label, snap});
+  if (undo.length > 60) undo.shift();
+  armed = true;
+  save(); render();
+  return r;
+}
+const say = text => S.log.push({at:Date.now(), text});
+
+/* ============================================================
+   RULES ENGINE (no drawing in here)
+   ============================================================ */
+const P = id => S.players.find(p => p.id === id);
+const G = id => S.gifts.find(g => g.id === id);
+const giftOf = p => p.gift ? G(p.gift) : null;
+const holder = g => S.players.find(p => p.gift === g.id);
+const isLocked = g => g.steals >= cfg.lockLimit;
+const isExposed = p => p.exposed || !!(p.gift && G(p.gift).exposed);
+const inOrder = () => S.order.map(P);
+const giftless = () => inOrder().filter(p => !p.gift);
+const wrapped = () => S.players.length - S.gifts.length;
+const live = () => ['play','last','final'].includes(S.phase);
+const acting = () => S.phase === 'play' ? (S.queue[0] || null) : S.phase === 'final' ? S.final : null;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* Role ratios: t = ideal counts, cur = counts we will really get, pool = roles for the unlocked */
+function rolePlan(ps) {
+  const n = ps.length, c = {lisan:0, bene:0, atreides:0, harkonnen:0};
+  ps.forEach(p => { if (p.lock) c[p.lock]++; });
+  const bene = Math.max(1, Math.round(n * .2)), rest = Math.max(0, n - 1 - bene), lo = Math.floor(rest / 2), hi = rest - lo;
+  const aBig = c.atreides !== c.harkonnen ? c.atreides > c.harkonnen : Math.random() < .5;
+  const t = {lisan:1, bene, atreides:aBig ? hi : lo, harkonnen:aBig ? lo : hi};
+  const cur = {...c}, pool = [];
+  for (let u = ps.filter(p => !p.lock).length; u > 0; u--) {
+    let r;
+    if (cur.lisan < 1) r = 'lisan';
+    else if (cur.bene < 1) r = 'bene';
+    else r = shuffle(['bene','atreides','harkonnen']).sort((a, b) => (t[b]-cur[b]) - (t[a]-cur[a]))[0];
+    cur[r]++; pool.push(r);
+  }
+  return {t, cur, pool, lo, hi, broken:ROLE_IDS.some(r => cur[r] !== t[r])};
+}
+function drawRoles() {
+  const pool = shuffle(rolePlan(S.players).pool);
+  S.players.forEach(p => Object.assign(p, {role:p.lock || pool.pop(), gift:null, had:false, skipped:false, exposed:false, used:false}));
+  S.phase = 'roles';
+  say('Roles drawn. ' + S.players.map(p => `${p.name}: ${ROLES[p.role].name}`).join(', ') + '.');
+}
+
+/* Can this thief take this gift right now? */
+function judge(thief, g, o={}) {
+  const v = holder(g);
+  if (!v || v.id === thief.id) return {ok:false, why:''};
+  if (g.id === o.ban) return {ok:false, why:'just taken from them'};
+  if ((o.blocked || []).includes(v.id)) return {ok:false, why:'shielded by Loyalty this turn'};
+  const locked = isLocked(g), own = v.role === thief.role && !isExposed(v);
+  if (o.voice) return locked ? {ok:false, why:'claimed by the Emperor'} : {ok:true};
+  if (!locked && !own) return {ok:true};
+  const why = locked ? (own ? 'locked, and same house' : 'claimed by the Emperor') : 'same house';
+  return {ok:false, why, treachery:thief.role === 'harkonnen' && !thief.used && !(locked && own)};
+}
+function targets(entry) {
+  if (!entry) return {ok:[], tr:[], no:[]};
+  const thief = P(entry.pid), out = {ok:[], tr:[], no:[]};
+  inOrder().forEach(v => {
+    if (!v.gift || v.id === thief.id) return;
+    const j = judge(thief, G(v.gift), entry);
+    (j.ok ? out.ok : j.treachery ? out.tr : out.no).push({v, why:j.why});
+  });
+  return out;
+}
+/* Who could still call Loyalty against this steal? */
+function blockers(thief, victim) {
+  if (victim.role !== 'atreides' || isExposed(victim)) return [];
+  return inOrder().filter(p => p.role === 'atreides' && !p.used && p.id !== victim.id && p.id !== thief.id);
+}
+
+function newGift(p, name, spice) {
+  const g = {id:'g' + S.seq++, name:name || `Mystery gift ${S.gifts.length + 1}`, steals:0, exposed:false};
+  S.gifts.push(g); p.gift = g.id; p.had = true; p.skipped = false;
+  if (spice) S.spice = g.id;
+  say(`${p.name} opened ${g.name}${spice ? ' (the Spice)' : ''}.`);
+  return g;
+}
+function doOpen(name, spice) { newGift(P(S.queue[0].pid), name, spice); S.queue.shift(); }
+
+function doSteal(thief, victim, o={}) {
+  const g = G(victim.gift), old = thief.gift;
+  thief.gift = g.id; victim.gift = old || null;
+  thief.had = true; thief.skipped = false; g.steals++;
+  if (o.treachery) thief.used = true;
+  const how = o.worm ? ' by riding the worm' : o.voice ? ` on ${o.voice}'s command` : o.treachery ? ' using Treachery' : '';
+  say(`${thief.name} stole ${g.name} from ${victim.name}${how}.` + (old ? ` ${victim.name} gets ${G(old).name} in return.` : ''));
+  if (S.phase === 'play' && !old) {
+    S.queue = S.queue.filter(q => q.pid !== thief.id);
+    S.queue.unshift({pid:victim.id, ban:g.id, blocked:[], by:thief.id});
+  }
+  if (S.phase === 'final' && S.final.pid === victim.id) S.final.ban = g.id; /* no taking it straight back */
+  const sealed = g.steals === cfg.lockLimit;
+  if (sealed) say(`${g.name} is claimed by the Emperor. It is locked.`);
+  return {g, sealed};
+}
+function doBlock(b, victim) {
+  const t = acting();
+  t.blocked.push(victim.id); b.used = true;
+  const thief = P(t.pid).name;
+  if (!b.had) {
+    b.skipped = true; S.queue = S.queue.filter(q => q.pid !== b.id);
+    say(`${b.name} used Loyalty to shield ${victim.name} from ${thief}. ${b.name} gives up their turn and gets a last unopened gift.`);
+  } else {
+    b.exposed = true;
+    say(`${b.name} used Loyalty to shield ${victim.name} from ${thief}. ${b.name} is now exposed.`);
+  }
+}
+/* The Voice */
+function voiceTargets(mode, x) {
+  const q = S.phase === 'play' && S.queue.find(e => e.pid === x.id);
+  return inOrder().filter(y => y.id !== x.id && y.gift && judge(x, G(y.gift), {voice:true, ban:mode === 'steal' && q ? q.ban : null}).ok);
+}
+function voiceSubjects(mode, by) {
+  return inOrder().filter(x => x.id !== by && (x.gift ? !isLocked(G(x.gift)) : mode === 'steal') && voiceTargets(mode, x).length);
+}
+function doVoice(by, mode, x, y) {
+  by.used = true;
+  if (mode === 'steal') return doSteal(x, y, {voice:by.name});
+  say(`${by.name} used The Voice. ${x.name} (${giftOf(x).name}) and ${y.name} (${giftOf(y).name}) swapped gifts.`);
+  [x.gift, y.gift] = [y.gift, x.gift];
+  return {sealed:false};
+}
+
+/* Turn order */
+function scan(from) {
+  const passed = [];
+  for (let i = from; i < S.order.length; i++) {
+    const p = P(S.order[i]);
+    if (p.gift || p.skipped) passed.push(p); else return {i, passed};
+  }
+  return {i:-1, passed};
+}
+function advance() {
+  const r = scan(S.idx + 1);
+  r.passed.forEach(p => say(p.gift ? `${p.name} already has a gift, so their turn is passed.` : `${p.name}'s turn is skipped.`));
+  if (r.i >= 0) { S.idx = r.i; S.queue = [{pid:S.order[r.i], ban:null, blocked:[]}]; return; }
+  S.idx = S.order.length; S.queue = [];
+  if (giftless().length) S.phase = 'last'; else toFinal();
+}
+function toFinal() { S.phase = 'final'; S.final = {pid:S.order[0], ban:null, blocked:[]}; }
+function finish(text) { say(text); S.phase = 'results'; }
+
+function skipTurn() {
+  const p = P(S.queue.shift().pid);
+  p.skipped = true; p.had = true;
+  say(`${p.name} was passed over and gets a last unopened gift.`);
+  if (!S.queue.length) advance();
+}
+
+/* Ride the Worm: the Lisan al-Gaib takes any gift from anyone. House, lock and Loyalty don't matter. */
+const rideTargets = by => inOrder().filter(p => p.gift && p.id !== by);
+function startWorm(by) { P(by).used = true; S.worm = {by, stage:'alert'}; say(`${P(by).name} calls the worm.`); }
+function doRide(victim) {
+  const r = doSteal(P(S.worm.by), victim, {worm:true});
+  S.worm = null; r.g.exposed = true;
+  say(`${r.g.name} is exposed for the rest of the game.`);
+  return r;
+}
+
+/* ============================================================
+   SOUND, TIMERS, SMALL HELPERS
+   ============================================================ */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = s => document.querySelector(s);
+const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+let timers = [];
+const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+
+let ac = null;
+function audio() {
+  if (!cfg.sound) return null;
+  try {
+    if (!ac) {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      ac = new C();
+    }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  } catch (e) { return null; }
+}
+function tone(f, d=.12, o={}) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + (o.at || 0), s = a.createOscillator(), g = a.createGain();
+  s.type = o.type || 'triangle'; s.frequency.setValueAtTime(f, t);
+  if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + d);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(o.v || .2, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  s.connect(g).connect(a.destination); s.start(t); s.stop(t + d + .05);
+}
+const tick = () => tone(900, .04, {type:'square', v:.04});
+const thud = () => tone(170, .3, {to:50, v:.5});
+const horn = (f=220) => [1, 1.5, 2, 2.01].forEach(m => tone(f * m, .9, {type:'sawtooth', v:.16}));
+function rumble(d=4) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime, out = a.createGain(), shaper = a.createWaveShaper(), lp = a.createBiquadFilter();
+  const curve = new Float32Array(257); for (let i = 0; i < 257; i++) curve[i] = Math.tanh((i / 128 - 1) * 5);
+  shaper.curve = curve; lp.type = 'lowpass'; lp.frequency.setValueAtTime(140, t); lp.frequency.linearRampToValueAtTime(520, t + d * .45); lp.frequency.linearRampToValueAtTime(90, t + d);
+  const buf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), b = buf.getChannelData(0); let last = 0;
+  for (let i = 0; i < b.length; i++) { last = (last + .03 * (Math.random() * 2 - 1)) / 1.03; b[i] = last * 5; }
+  const n = a.createBufferSource(); n.buffer = buf; n.loop = true;
+  const o = a.createOscillator(), og = a.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(34, t); o.frequency.linearRampToValueAtTime(62, t + d * .5); o.frequency.linearRampToValueAtTime(28, t + d); og.gain.value = .5;
+  const lfo = a.createOscillator(), lg = a.createGain(), trem = a.createGain(); lfo.frequency.value = 8; lg.gain.value = .3; trem.gain.value = .7; lfo.connect(lg).connect(trem.gain);
+  out.gain.setValueAtTime(.0001, t); out.gain.exponentialRampToValueAtTime(.9, t + .7); out.gain.setValueAtTime(.9, t + d * .6); out.gain.exponentialRampToValueAtTime(.0001, t + d);
+  n.connect(shaper); o.connect(og).connect(shaper); shaper.connect(lp).connect(trem).connect(out).connect(a.destination);
+  [n, o, lfo].forEach(x => { x.start(t); x.stop(t + d + .1); });
+}
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+let wl = null;
+async function stayAwake() {
+  try { if (navigator.wakeLock && !wl && document.visibilityState === 'visible') { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } } catch (e) {}
+}
+let toastT;
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
+
+let splashes = [], splashT;
+function splash(title, sub, role) { tell(title, sub, role); splashes.push({title, sub, role}); if (splashes.length === 1) showSplash(); }
+function showSplash() {
+  $('#toast').classList.remove('on');
+  const s = splashes[0], e = $('#splash'); clearTimeout(splashT);
+  if (!s) { e.innerHTML = ''; return; }
+  e.className = s.role ? 'r-' + s.role : '';
+  e.innerHTML = `<button class="flood" data-a="splash" aria-label="Dismiss">${disp(s.title, 64, {stack:true, mid:true})}<p>${esc(s.sub)}</p></button>`;
+  thud(); buzz(80);
+  splashT = setTimeout(nextSplash, 2600);
+}
+function nextSplash() { splashes.shift(); showSplash(); }
+function clearSplash() { splashes = []; clearTimeout(splashT); $('#splash').innerHTML = ''; }
+
+/* ============================================================
+   SCREENS
+   ============================================================ */
+const nameSize = n => n.length > 18 ? 28 : n.length > 11 ? 36 : 50;
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+function bar(title) {
+  return `<header class="bar"><div class="wrap"><button data-a="undo" ${undo.length ? '' : 'disabled'}>${ICON.undo}Undo</button><p>${esc(title)}${ICON.tv(tvs)}</p><button data-a="menu">Menu${ICON.menu}</button></div></header>`;
+}
+const dock = html => `<div class="dock"><div class="wrap">${html}</div></div>`;
+
+function pips(g) {
+  if (cfg.lockLimit > 6) return `<span class="pips">${g.steals} of ${cfg.lockLimit} steals</span>`;
+  let h = ''; for (let i = 0; i < cfg.lockLimit; i++) h += `<i class="${i < g.steals ? 'f' : ''}"></i>`;
+  return `<span class="pips" role="img" aria-label="${g.steals} of ${cfg.lockLimit} steals">${h}</span>`;
+}
+
+function setupScreen() {
+  const n = S.players.length, pl = rolePlan(S.players), locks = S.players.some(p => p.lock);
+  const split = pl.lo === pl.hi ? pl.lo : `${pl.lo}–${pl.hi}`;
+  const counts = {lisan:1, bene:pl.t.bene, atreides:split, harkonnen:split};
+  return bar('The lottery') + `<main class="docked">
+  <div class="scene ${n ? 'sm' : ''}">${SCENE}<div class="wrap"><h1>${disp('Dirty Santa', n ? 28 : 37, {stack:true})}</h1><p>on Arrakis</p></div></div>
+  <div class="wrap">
+    <div class="tvwide"><button class="b blue" data-a="tvon">Use this screen as the TV<small>It follows the game on your phone</small></button></div>
+    ${storageOK ? '' : '<p class="warn">This browser is not saving the game. A refresh will lose it, so use a normal (not private) tab.</p>'}
+    <section class="s">
+      <form class="addrow" data-f="add"><input type="text" id="newname" aria-label="Player name" placeholder="Player name" autocomplete="off" autocapitalize="words" maxlength="600" enterkeyhint="done"><button class="b go" style="min-height:56px">Add</button></form>
+      ${n >= MIN_PLAYERS ? `<div class="ratio">${ROLE_IDS.map(r => `<div class="r-${r}">${sig(r)}<b>${counts[r]}</b>${ROLES[r].name}</div>`).join('')}</div>` : ''}
+    </section>
+    <section class="s">
+      <div class="head"><h2>${n ? plural(n, 'player') : 'No players yet'}</h2>${n ? `<label class="sw">Pre-assign<input type="checkbox" id="pre" data-c="pre" ${ui.preassign ? 'checked' : ''}></label>` : ''}</div>
+      ${ui.preassign && n ? '<p style="margin-bottom:12px;color:var(--dim)">Tap a player to lock their role.</p>' : ''}
+      ${n ? `<ul class="names ${ui.preassign ? 'pick' : ''}">${S.players.map(p => {
+        const inner = `${esc(p.name)}${p.lock ? ICON.lock : ''}${ui.preassign ? `<small>${p.lock ? ROLES[p.lock].name : 'Random'}</small>` : ''}`;
+        return `<li class="${ui.preassign && p.lock ? 'r-' + p.lock : ''}">${ui.preassign ? `<button class="n" data-a="role" data-id="${p.id}">${inner}</button>` : `<span class="n">${inner}</span>`}<button class="x" data-a="remove" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">${ICON.x}</button></li>`;
+      }).join('')}</ul>` : '<p class="empty">Add everyone who brought a gift. You need at least four.</p>'}
+      ${ui.preassign && locks && n >= MIN_PLAYERS && pl.broken ? `<p class="warn">${esc(brokenText(pl))}</p>` : ''}
+    </section>
+    <section class="s tvnarrow"><button class="b" data-a="tv">Show the game on a TV</button></section>
+  </div></main>` + dock(`<button class="b go big" data-a="draw" ${n < MIN_PLAYERS ? 'disabled' : ''}>${n < MIN_PLAYERS ? `Add ${plural(MIN_PLAYERS - n, 'more player')}` : 'Draw Roles'}</button>`);
+}
+const brokenText = pl => 'These locks change the usual mix. You will get ' + ROLE_IDS.map(r => `${pl.cur[r]} ${ROLES[r].name}`).join(', ') + '. The usual mix is ' + ROLE_IDS.map(r => pl.t[r]).join(', ') + '.';
+
+function rolesScreen() {
+  const spin = ui.anim === 'roles';
+  return bar(spin ? 'Drawing roles' : 'Roles') + `<main class="docked"><div class="wrap"><section class="s">
+    <div style="margin-bottom:18px">${disp(spin ? 'The spice decides' : 'Fate is written', 26)}</div>
+    <div class="cards">${S.players.map(p => spin
+      ? `<div class="card spin" data-card="${p.id}"><b>${esc(p.name)}</b><span>&nbsp;</span></div>`
+      : `<div class="card r-${p.role}">${sig(p.role)}<b>${esc(p.name)}</b><span>${ROLES[p.role].name}</span></div>`).join('')}</div>
+  </section></div></main>` + dock(spin ? '<button class="b" data-a="skipanim">Reveal now</button>' : '<button class="b go big" data-a="start">Start Game</button>');
+}
+/* Used by the phone and the TV: flicker every card, then settle them one at a time. Returns how long it takes. */
+function spinCards(root, later, paint, settled) {
+  const order = shuffle(S.players), gap = Math.min(420, 4200 / order.length), start = calm() ? 200 : 1500, done = new Set();
+  const cards = new Map([...root.querySelectorAll('[data-card]')].map(c => [c.dataset.card, c]));
+  const spin = () => { if (done.size === order.length) return; cards.forEach((c, id) => { if (!done.has(id)) paint(c, pick(ROLE_IDS), false); }); if (settled.loud) tick(); later(95, spin); };
+  if (!calm()) spin();
+  order.forEach((p, i) => later(start + i * gap, () => { done.add(p.id); const c = cards.get(p.id); if (c) { paint(c, p.role, true); settled(c); } }));
+  return start + order.length * gap + 500;
+}
+function animRoles() {
+  clearTimers();
+  const paint = (c, r, set) => { c.className = `card r-${r} ${set ? 'set' : 'spin'}`; c.innerHTML = sig(r) + c.querySelector('b').outerHTML + `<span>${ROLES[r].name}</span>`; };
+  const settled = c => { thud(); buzz(25); c.scrollIntoView({block:'nearest', behavior:'smooth'}); };
+  settled.loud = true;
+  at(spinCards($('#app'), at, paint, settled), endAnim);
+}
+function orderScreen() {
+  const first = P(S.order[0]);
+  if (ui.anim === 'order') return bar('Turn order') + `<main><div class="hero" style="min-height:62vh;display:grid;align-content:center">${DUNE}<div class="wrap" style="text-align:center"><p style="font-size:20px;font-weight:600">Who goes first?</p><p class="nm" id="reel" style="font-size:48px;min-height:2.2em;display:grid;place-items:center">&nbsp;</p></div></div></main>` + dock('<button class="b" data-a="skipanim">Reveal now</button>');
+  return bar('Turn order') + `<main class="docked"><div class="hero r-${first.role}">${sig(first.role, 'sig')}${DUNE}<div class="wrap"><p class="nm" style="font-size:${nameSize(first.name)}px">${esc(first.name)}</p><div class="ro">${disp('Goes first', 30)}</div><p class="cx">Player 1 also gets one final steal when every gift is open.</p></div></div>
+    <div class="wrap"><section class="s"><h2 style="margin-bottom:12px">Turn order</h2><div class="rows">${inOrder().map((p, i) => `<div class="row r-${p.role}">${sig(p.role)}<div class="l1" style="align-self:center"><b>${i + 1}. ${esc(p.name)}</b><small>${ROLES[p.role].name}</small></div></div>`).join('')}</div></section></div></main>` + dock('<button class="b go big" data-a="begin">Begin turn 1</button>');
+}
+function reel(id, later, loud) {
+  let t = 0, d = 60; const total = calm() ? 400 : 3000;
+  while (t < total) { later(t, () => { const e = $(id); if (e) { e.textContent = pick(S.players).name; if (loud) tick(); } }); t += d; d *= 1.09; }
+  return t + 150;
+}
+function animOrder() {
+  clearTimers();
+  at(reel('#reel', at, true), () => { endAnim(); horn(196); buzz([60, 40, 160]); });
+}
+function endAnim() { clearTimers(); ui.anim = null; render(); }
+
+function tagsFor(p) {
+  const g = giftOf(p), t = [], a = acting();
+  if (a && a.pid === p.id) t.push('<span class="tag">Acting now</span>');
+  else if (S.phase === 'play' && S.queue.some(q => q.pid === p.id)) t.push('<span class="tag">Waiting to act</span>');
+  if (p.exposed) t.push('<span class="tag exp">Exposed</span>'); else if (g && g.exposed) t.push('<span class="tag exp">Gift exposed</span>');
+  if (g && isLocked(g)) t.push('<span class="tag lck">Locked</span>');
+  if (g && S.spice === g.id) t.push('<span class="tag spc">Spice</span>');
+  if (p.skipped) t.push('<span class="tag">Gets a last gift</span>');
+  t.push(`<span class="tag ${p.used ? 'used' : ''}">${ROLES[p.role].power}${p.used ? ' used' : ''}</span>`);
+  return t.join('');
+}
+function playerRows() {
+  const a = acting();
+  return inOrder().map(p => { const g = giftOf(p); return `<button class="row r-${p.role} ${a && a.pid === p.id ? 'now' : ''}" data-a="player" data-id="${p.id}">${sig(p.role)}<div>
+    <div class="l1"><b>${esc(p.name)}</b><small>${ROLES[p.role].name}</small></div>
+    <div class="l2">${g ? `<span>${esc(g.name)}</span>${pips(g)}` : '<span class="none">No gift yet</span>'}</div>
+    <div class="tags">${tagsFor(p)}</div></div></button>`; }).join('');
+}
+function powerState(r) {
+  const all = S.players.filter(p => p.role === r), rdy = all.filter(p => !p.used);
+  if (!all.length) return {on:false, note:'No one holds it'};
+  if (!rdy.length) return {on:false, note:'Used'};
+  const ready = rdy.length === 1 ? `Ready: ${rdy[0].name}` : `${rdy.length} ready`;
+  if (r === 'atreides') return {on:true, note:ready, rdy};
+  if (r === 'harkonnen') {
+    const a = acting(), me = a && P(a.pid);
+    if (!me || me.role !== r) return {on:false, note:"On a Harkonnen's turn"};
+    if (me.used) return {on:false, note:`${me.name} has used it`};
+    return targets(a).tr.length ? {on:true, note:`Ready: ${me.name}`} : {on:false, note:'No target needs it'};
+  }
+  if (r === 'bene') { const can = rdy.filter(b => voiceSubjects('steal', b.id).length || voiceSubjects('swap', b.id).length); return can.length ? {on:true, note:ready, rdy:can} : {on:false, note:'No gift to command'}; }
+  const can = rdy.filter(p => rideTargets(p.id).length);
+  return can.length ? {on:true, note:ready, rdy:can} : {on:false, note:'No gift to take yet'};
+}
+const powers = () => `<div class="two">${['atreides','harkonnen','bene','lisan'].map(r => { const s = powerState(r); return `<button class="pw r-${r}" data-a="power" data-r="${r}" ${s.on ? '' : 'disabled'}>${sig(r)}<b>${ROLES[r].power}</b><small>${esc(s.note)}</small></button>`; }).join('')}</div>`;
+
+/* Who is up and what they may do, in words. The phone and the TV both show this. */
+function situation() {
+  const a = acting(); let who, line = '', title, can = 0;
+  if (a) { const T = targets(a); can = T.ok.length + T.tr.length; }
+  const shield = a && a.blocked.length ? `Loyalty is shielding ${a.blocked.map(i => P(i).name).join(' and ')}. ` : '';
+  if (S.phase === 'play') {
+    title = `Turn ${S.idx + 1} of ${S.order.length}`;
+    if (a) {
+      who = P(a.pid);
+      if (a.by) line = `Robbed by ${P(a.by).name}. Open a gift or steal, but not ${G(a.ban).name}.`;
+      else line = S.gifts.length ? 'Open a gift or steal one.' : 'First gift of the night.';
+      if (shield) line = shield + (can ? 'Pick someone else, or open a gift.' : 'No one else to steal from, so open a gift.');
+    } else {
+      who = P(S.order[S.idx]);
+      const last = S.log[S.log.length - 1];
+      line = last ? last.text : '';
+    }
+  } else if (S.phase === 'last') {
+    title = 'Last gifts'; who = giftless()[0];
+    line = `Gave up their turn, so they get ${wrapped() === 1 ? 'the last unopened gift' : `one of the last ${wrapped()} unopened gifts`}, sight unseen.`;
+  } else {
+    title = 'Final steal'; who = P(a.pid);
+    line = `Every gift is open. ${who.name} may trade ${giftOf(who).name} for one last steal.`;
+    if (shield) line = shield + `${can ? 'Pick someone else, or keep' : 'No one else to steal from, so keep'} ${giftOf(who).name}.`;
+  }
+  return {a, who, line, title, can};
+}
+function playScreen() {
+  const {a, who, line, title, can} = situation(); let d;
+  if (S.phase === 'play') {
+    if (a) {
+      d = `<div class="two"><button class="b go big" data-a="open">Opened New Gift</button><button class="b sand big" data-a="steal" ${can ? '' : 'disabled'}>Steal${can ? '' : '<small>No one to steal from</small>'}</button></div><button class="b" data-a="next" style="min-height:52px">Next</button>`;
+    } else {
+      const r = scan(S.idx + 1);
+      d = `<button class="b blue big" data-a="next">Next<small>${r.i >= 0 ? esc(P(S.order[r.i]).name) + ' is up' : 'Everyone has gone'}</small></button>`;
+    }
+  } else if (S.phase === 'last') {
+    d = '<button class="b go big" data-a="open">Opened the last gift</button>';
+  } else {
+    d = `<button class="b sand big" data-a="steal" ${can ? '' : 'disabled'}>Final steal${can ? '' : '<small>No one to steal from</small>'}</button><button class="b" data-a="keep">Keep ${esc(giftOf(who).name)} and finish</button>`;
+  }
+  const w = wrapped();
+  return bar(title) + `<main class="docked"><div class="hero r-${who.role}">${sig(who.role, 'sig')}${DUNE}<div class="wrap">
+      <h1 class="nm" style="font-size:${nameSize(who.name)}px">${esc(who.name)}</h1><div class="ro">${disp(ROLES[who.role].name, 24)}</div><p class="cx">${esc(line)}</p></div></div>
+    <div class="wrap"><section>${powers()}</section>
+    <section class="s"><div class="head"><h2>Players</h2><small>${w ? `${plural(w, 'gift')} still wrapped` : 'All gifts open'}</small></div><div class="rows">${playerRows()}</div></section></div></main>` + dock(d);
+}
+function resultsScreen() {
+  const sg = S.spice && G(S.spice), sh = sg && holder(sg);
+  return bar('Results') + `<main class="docked">${sh
+    ? `<div class="win">${DUNE}<div class="wrap">${disp('The Spice', 40)}<p class="nm">${esc(sh.name)}</p><p>controls the Spice: ${esc(sg.name)}</p></div></div>`
+    : `<div class="win">${DUNE}<div class="wrap">${disp('The desert has chosen', 34)}<p style="margin-top:18px">Every gift has found its owner.</p></div></div>`}
+    <div class="wrap"><section class="s" style="padding-top:8px"><div class="rows res">${inOrder().map(p => { const g = giftOf(p); return `<div class="row r-${p.role} ${sh && sh.id === p.id ? 'spiced' : ''}">${sig(p.role)}<div><div class="l1"><b>${esc(p.name)}</b><small>${ROLES[p.role].name}</small></div><div class="l2"><span>${g ? esc(g.name) : 'No gift'}</span></div></div></div>`; }).join('')}</div></section></div></main>`
+    + dock('<div class="two"><button class="b" data-a="log">Action log</button><button class="b go" data-a="new">New Game</button></div>');
+}
+
+/* ============================================================
+   SHEETS
+   ============================================================ */
+const opt = (p, a, sub, end='', cls='', extra='') => `<button class="opt r-${p.role} ${sub ? '' : 'lone'} ${cls}" data-a="${a}" data-id="${p.id}" ${extra}>${sig(p.role)}<b>${esc(p.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${end ? `<span class="end">${end}</span>` : ''}</button>`;
+const cancel = (t='Cancel') => `<button class="b" data-a="close">${t}</button>`;
+const giftEnd = p => { const g = giftOf(p); return g ? pips(g) + (isExposed(p) ? '<span class="tag exp">Exposed</span>' : '') + (isLocked(g) ? '<span class="tag lck">Locked</span>' : '') : ''; };
+
+const SHEETS = {
+  menu: () => `<h2>Menu</h2><div class="stackv"><button class="b blue" data-a="tv">TV screen${tvs ? '<small>Connected</small>' : ''}</button><button class="b" data-a="log">Action log</button><button class="b" data-a="rules">House rules</button><button class="b" data-a="settings">Settings</button><button class="b red" data-a="new">New Game</button>${cancel('Close')}</div>`,
+  tv: () => `<h2>Show the game on a TV</h2>${tvs
+    ? `<p>The TV is connected and follows this phone.</p><div class="stackv">${cancel('Back to the game')}<button class="b" data-a="unlink">Disconnect the TV</button></div>`
+    : `<p>Everyone watches the big board on the TV while you run the game from here.</p>
+    <h3>With the TV's browser, or a computer plugged into it</h3><ol class="rules"><li>On that screen, open <b style="overflow-wrap:anywhere">${esc(tvAddress())}</b></li><li>Type the code it shows:</li></ol>
+    <form data-f="join" class="stackv" style="margin-top:0"><input type="text" id="tvcode" aria-label="TV code" placeholder="5-letter code" value="${esc(dialing)}" maxlength="8" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="b go">Connect</button><p class="warn" id="tvstat" role="status" style="margin:0">${linkText()}</p></form>
+    <h3>By mirroring this phone</h3><ol class="rules"><li>Start screen mirroring from the phone to the TV.</li><li>Turn the phone sideways to show the big board. Turn it upright to get your buttons back.</li></ol><p style="margin:0">Mirroring shows everything on the phone, so lock any secret roles before you start it.</p>
+    <div class="stackv"><button class="b" data-a="tvon">Use this screen as the TV</button>${cancel('Close')}</div>`}`,
+  log: () => `<h2>Action log</h2>${S.log.length ? `<ul class="log">${[...S.log].reverse().map(l => `<li><time>${new Date(l.at).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})}</time><span>${esc(l.text)}</span></li>`).join('')}</ul>` : '<p>Nothing has happened yet.</p>'}<div class="stackv">${cancel('Close')}</div>`,
+  rules: () => `<h2>House rules</h2><h3>Stealing</h3><ul class="rules"><li>The person robbed goes next. They can open or steal, but can't take back the gift they just lost.</li><li>No stealing from your own house. Bene Gesserit count as a house too.</li><li>A gift locks after ${plural(cfg.lockLimit, 'steal')}. An exposed gift still locks.</li><li>If the thief already has a gift, the two people trade.</li><li>If you already have a gift when your turn comes up, your turn is passed.</li></ul>
+    <h3>Powers, once each per game</h3><ul class="rules"><li><b>Loyalty:</b> an Atreides blocks a steal against another Atreides. If they haven't gone yet, they lose their turn and get a last unopened gift. If they have, they are exposed.</li><li><b>Treachery:</b> a Harkonnen steals a locked gift, or steals from their own house. Not both at once. If Loyalty blocks it, Treachery isn't used up.</li><li><b>The Voice:</b> a Bene Gesserit makes one person swap or steal, at any time. It ignores houses and can't be blocked, but can't move locked gifts.</li><li><b>Ride the Worm:</b> the Lisan al-Gaib takes any gift from anyone, at any time. It ignores houses, works on locked gifts and can't be blocked. The gift they take is exposed.</li></ul>
+    <div class="stackv">${cancel('Close')}</div>`,
+  settings: () => {
+    const st = (k, v, lo, hi) => `<div class="step"><button data-a="step" data-k="${k}" data-d="-1" aria-label="Less" ${v <= lo ? 'disabled' : ''}>−</button><output>${v}</output><button data-a="step" data-k="${k}" data-d="1" aria-label="More" ${v >= hi ? 'disabled' : ''}>+</button></div>`;
+    const tg = (k, t) => `<div class="cfg"><label for="s-${k}">${t}</label><span class="sw"><input type="checkbox" id="s-${k}" data-c="cfg" data-k="${k}" ${cfg[k] ? 'checked' : ''}></span></div>`;
+    return `<h2>Settings</h2><div><div class="cfg"><span>Steals before a gift locks</span>${st('lockLimit', cfg.lockLimit, 1, 9)}</div>
+    ${tg('sound', 'Sound')}</div><div class="stackv">${cancel('Done')}</div>`;
+  },
+  new: () => `<h2>Start a new game?</h2><p>This clears the roles, gifts and log.</p><div class="stackv"><button class="b red" data-a="reset" data-keep="1">New game, same players</button><button class="b" data-a="reset">New game, clear players</button>${cancel('Keep playing')}</div>`,
+  backdraw: () => `<h2>Go back to the lottery?</h2><p>This erases the roles you just drew and shows the setup screen again.</p><div class="stackv"><button class="b red" data-a="undo2">Erase roles and go back</button>${cancel()}</div>`,
+  role: s => { const p = P(s.id); return `<h2>${esc(p.name)}</h2><p>Lock a role, or leave it to the draw.</p><div class="stackv">${ROLE_IDS.map(r => { const o = S.players.find(q => q.id !== p.id && q.lock === r); return `<button class="opt r-${r} ${r === 'lisan' && o ? '' : 'lone'} ${p.lock === r ? 'tr' : ''}" data-a="lock" data-r="${r}">${sig(r)}<b>${ROLES[r].name}</b>${r === 'lisan' && o ? `<small>Already locked to ${esc(o.name)}</small>` : ''}</button>`; }).join('')}<button class="b" data-a="lock" data-r="">Random</button></div>`; },
+  warn: () => `<h2>The mix is off</h2><p>${esc(brokenText(rolePlan(S.players)))}</p><div class="stackv"><button class="b go" data-a="draw2">Draw anyway</button>${cancel('Change the locks')}</div>`,
+  open: () => { const p = S.phase === 'last' ? giftless()[0] : P(acting().pid); return `<form data-f="open"><h2>What did ${esc(p.name)} open?</h2><div class="stackv"><input type="text" id="gname" aria-label="Gift" placeholder="Gift name" autocomplete="off" autocapitalize="sentences" maxlength="60" enterkeyhint="done"><label class="sw"><input type="checkbox" id="gspice">This is the Spice${S.spice ? ` (moves it from ${esc(G(S.spice).name)})` : ''}</label><button class="b go">Save gift</button>${cancel().replace('<button', '<button type="button"')}</div></form>`; },
+  steal: s => {
+    const a = acting(), T = targets(a), me = P(a.pid), only = s.tr;
+    const row = (x, tr) => `<button class="opt r-${x.v.role} ${tr ? 'tr' : ''}" data-a="target" data-id="${x.v.id}" data-tr="${tr ? 1 : ''}">${sig(x.v.role)}<b>${esc(giftOf(x.v).name)}</b><small>${esc(x.v.name)}, ${ROLES[x.v.role].name}</small><span class="end">${giftEnd(x.v)}</span></button>`;
+    return `<h2>${esc(me.name)} steals from…</h2>${!only && T.ok.length ? `<div class="stackv">${T.ok.map(x => row(x)).join('')}</div>` : ''}
+    ${T.tr.length ? `<h3>With Treachery (one use)</h3><div class="stackv" style="margin-top:0">${T.tr.map(x => row(x, true)).join('')}</div>` : ''}
+    ${!T.ok.length && !T.tr.length ? `<p>No one is left to steal from. ${S.phase === 'final' ? 'They keep what they have.' : 'They open a gift instead.'}</p>` : ''}
+    ${T.no.length && !only ? `<details><summary>Why isn't someone listed?</summary><ul>${T.no.map(x => `<li>${esc(x.v.name)}: ${x.why}</li>`).join('')}</ul></details>` : ''}<div class="stackv">${cancel()}</div>`;
+  },
+  attempt: s => {
+    const me = P(acting().pid), v = P(s.id), bl = blockers(me, v);
+    return `<h2>${esc(me.name)} wants ${esc(giftOf(v).name)} from ${esc(v.name)}</h2>${s.tr ? '<p>This uses up Treachery.</p>' : ''}
+    ${bl.length ? `<p>Does another Atreides call Loyalty?</p><div class="stackv">${bl.map(b => opt(b, 'block', b.had ? 'Blocks, then is exposed' : 'Blocks, then loses their turn')).join('')}</div>` : isExposed(v) && v.role === 'atreides' ? '<p>Exposed, so no one can block it.</p>' : ''}
+    <div class="stackv"><button class="b go big" data-a="steal2">${bl.length ? 'No block, steal it' : 'Steal it'}</button><button class="b" data-a="steal">Back</button></div>`;
+  },
+  loyalty: () => { const r = powerState('atreides').rdy || []; return `<h2>Loyalty</h2><p>Loyalty answers a steal. Tap Steal and pick an Atreides as the target, and you'll be asked who blocks.</p><h3>Can still block</h3><div class="stackv" style="margin-top:0">${r.map(p => `<div class="opt r-${p.role}">${sig(p.role)}<b>${esc(p.name)}</b><small>${p.had ? 'Would become exposed' : 'Would lose their turn'}</small></div>`).join('')}</div><div class="stackv">${cancel('Close')}</div>`; },
+  voice: s => {
+    const back = `<button class="b" data-a="vback">Back</button>`;
+    if (!s.by) return `<h2>Who uses The Voice?</h2><div class="stackv">${powerState('bene').rdy.map(p => opt(p, 'vby')).join('')}${cancel()}</div>`;
+    const by = P(s.by);
+    if (!s.mode) { const m = x => voiceSubjects(x, s.by).length ? '' : 'disabled'; return `<h2>${esc(by.name)} commands…</h2><div class="stackv"><button class="b go big" data-a="vmode" data-m="swap" ${m('swap')}>Swap gifts<small>Two people trade</small></button><button class="b sand big" data-a="vmode" data-m="steal" ${m('steal')}>Steal<small>One person takes from another</small></button>${cancel()}</div>`; }
+    if (!s.x) return `<h2>${s.mode === 'swap' ? 'Who must swap?' : 'Who must steal?'}</h2><div class="stackv">${voiceSubjects(s.mode, s.by).map(p => opt(p, 'vx', giftOf(p) ? giftOf(p).name : 'No gift yet', giftEnd(p))).join('')}${back}</div>`;
+    const x = P(s.x);
+    if (!s.y) return `<h2>${esc(x.name)} ${s.mode === 'swap' ? 'swaps with…' : 'steals from…'}</h2><div class="stackv">${voiceTargets(s.mode, x).map(p => opt(p, 'vy', giftOf(p).name, giftEnd(p))).join('')}${back}</div>`;
+    const y = P(s.y), gx = giftOf(x), gy = giftOf(y);
+    return `<h2>${s.mode === 'swap' ? `${esc(x.name)} and ${esc(y.name)} swap` : `${esc(x.name)} steals from ${esc(y.name)}`}</h2><p>${gx ? `${esc(x.name)} gets ${esc(gy.name)}. ${esc(y.name)} gets ${esc(gx.name)}.` : `${esc(x.name)} gets ${esc(gy.name)}. ${S.phase === 'play' ? `${esc(y.name)} goes next.` : `${esc(y.name)} gets a last gift.`}`}</p><div class="stackv"><button class="b go big" data-a="vgo">Obey</button>${back}</div>`;
+  },
+  ride: () => { const r = powerState('lisan').rdy; return `<h2>Ride the Worm</h2><p>The Lisan al-Gaib takes any gift from anyone: any house, even a locked one, and no one can block it. The gift they take is exposed for the rest of the game.</p><div class="stackv">${r.map(p => `<button class="b go big" data-a="ride" data-id="${p.id}">${esc(p.name)} calls the worm</button>`).join('')}${cancel()}</div>`; },
+  skip: () => { const p = P(acting().pid); return `<h2>${esc(p.name)} hasn't opened or stolen</h2><p>If you move on, they get one of the last unopened gifts at the end.</p><div class="stackv"><button class="b red" data-a="skip2">Pass over ${esc(p.name)}</button>${cancel(`Stay on ${esc(p.name)}`)}</div>`; },
+  player: s => { const p = P(s.id), g = giftOf(p); return `<form data-f="edit"><h2>Edit ${esc(p.name)}</h2><div class="stackv"><label>Name<input type="text" id="ename" value="${esc(p.name)}" maxlength="40" autocomplete="off"></label>${g ? `<label>Gift<input type="text" id="egift" value="${esc(g.name)}" maxlength="60" autocomplete="off"></label><label class="sw"><input type="checkbox" id="espice" ${S.spice === g.id ? 'checked' : ''}>This is the Spice</label>` : ''}<button class="b go">Save</button>${cancel().replace('<button', '<button type="button"')}</div></form>`; }
+};
+let lastFocus = null;
+function drawSheet(focus) {
+  const e = $('#sheet'), s = ui.sheet;
+  if (!s) { e.innerHTML = ''; hold(); if (lastFocus && document.contains(lastFocus)) lastFocus.focus({preventScroll:true}); lastFocus = null; return; }
+  const keep = !focus && e.firstChild ? e.firstChild.scrollTop : 0;
+  if (!e.firstChild) lastFocus = document.activeElement;
+  e.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${SHEETS[s.t](s)}</div>`;
+  if (!focus) { e.firstChild.style.animation = 'none'; e.firstChild.scrollTop = keep; }
+  hold();
+  if (focus) (s.t === 'open' ? $('#gname') : e.firstChild).focus({preventScroll:true});
+}
+const openSheet = s => { ui.sheet = s; drawSheet(true); sync(); };
+const closeSheet = () => { ui.sheet = null; drawSheet(); sync(); };
+const hold = () => document.body.classList.toggle('held', !!(ui.sheet || S.worm || tv || side));
+
+/* ============================================================
+   SANDWORM OVERLAY
+   ============================================================ */
+const RIDE = 'They can take any gift, from anyone.';
+function drawWorm() {
+  const e = $('#over'), w = S.worm; hold();
+  if (!w) { e.innerHTML = ''; e.dataset.k = ''; return; }
+  const p = P(w.by), undoBtn = '<button class="ghost" data-a="undo">Undo, no worm</button>';
+  if (w.stage === 'alert') {
+    e.innerHTML = `<div class="w"><div class="maw"><div class="shake">${maw()}</div></div><div class="fall"></div><div class="wrap txt shake">${disp('Shai-Hulud rises', 46, {stack:true})}<p>${esc(p.name)} rides the worm. ${RIDE}</p></div><div class="wrap foot"><button class="b go big" data-a="wpick">Choose the gift</button>${undoBtn}</div></div>`;
+    rumble(4.5); buzz([300, 60, 500, 60, 800]);
+  } else {
+    const own = giftOf(p);
+    e.innerHTML = `<div class="asg"><div class="wrap"><div class="say"><h2>What does ${esc(p.name)} take?</h2><p>${own ? `They give up ${esc(own.name)} in return.` : 'Any gift, even a locked one. No one can block it.'}</p></div>
+      <div class="stackv">${rideTargets(p.id).map(v => `<button class="opt r-${v.role}" data-a="wtake" data-id="${v.id}">${sig(v.role)}<b>${esc(giftOf(v).name)}</b><small>${esc(v.name)}, ${ROLES[v.role].name}</small><span class="end">${giftEnd(v)}</span></button>`).join('')}</div></div>${dock(undoBtn)}</div>`;
+  }
+  e.scrollTop = 0;
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function render() {
+  const a = acting(), key = [S.phase, S.idx, a && a.pid, ui.anim].join();
+  $('#app').innerHTML = S.phase === 'setup' ? setupScreen() : S.phase === 'roles' ? rolesScreen() : S.phase === 'order' ? orderScreen() : S.phase === 'results' ? resultsScreen() : playScreen();
+  if (key !== ui.key) { scrollTo(0, 0); ui.key = key; } else { const h = $('.hero .wrap'); if (h) h.style.animation = 'none'; }
+  const wk = S.worm ? S.worm.stage : '', o = $('#over');
+  if (!S.worm) drawWorm();
+  else if (o.dataset.k !== wk) { o.dataset.k = wk; drawWorm(); }
+  drawSheet();
+  sync();
+}
+
+/* ============================================================
+   ACTIONS
+   ============================================================ */
+function doUndo() {
+  const u = undo.pop(); if (!u) return;
+  clearTimers(); clearSplash(); S = JSON.parse(u.snap); calmWorm(); ui.sheet = null; ui.anim = null; $('#over').dataset.k = '';
+  evs = []; armed = true;
+  save(); render(); toast('Undid: ' + u.label);
+}
+function finishSteal(tr) {
+  const a = acting(), thief = P(a.pid), victim = P(ui.sheet.id), fin = S.phase === 'final';
+  ui.sheet = null;
+  const r = commit(`${thief.name} stealing from ${victim.name}`, () => {
+    const x = doSteal(thief, victim, {treachery:tr});
+    if (fin) finish('The game is over.');
+    return x;
+  });
+  if (tr) splash('Treachery', `${thief.name} takes ${r.g.name} from ${victim.name}`, 'harkonnen');
+  else { tell('Stolen!', `${thief.name} took ${r.g.name} from ${victim.name}`, thief.role); toast(`${thief.name} took ${r.g.name} from ${victim.name}`); thud(); }
+  if (r.sealed && !fin) splash('Claimed by the Emperor', `${r.g.name} is locked`, 'lisan');
+}
+function draw() { ui.sheet = null; ui.preassign = false; ui.anim = 'roles'; commit('the role draw', drawRoles); animRoles(); }
+
+const ACT = {
+  undo() { if (S.phase === 'roles' && !S.worm) return openSheet({t:'backdraw'}); doUndo(); },
+  undo2: doUndo,
+  menu() { openSheet({t:'menu'}); }, log() { openSheet({t:'log'}); }, rules() { openSheet({t:'rules'}); }, settings() { openSheet({t:'settings'}); }, new() { openSheet({t:'new'}); },
+  close: closeSheet, splash: nextSplash,
+  reset(d) { ui.sheet = null; ui.anim = null; ui.preassign = false; clearTimers(); clearSplash(); commit('new game', () => { S = fresh(d.keep ? S.players.map(p => ({id:p.id, name:p.name, lock:null})) : []); }); },
+  step(d) { const lim = {lockLimit:[1, 9]}[d.k]; cfg[d.k] = Math.min(lim[1], Math.max(lim[0], cfg[d.k] + +d.d)); save(); render(); },
+  remove(d) { const p = P(d.id); commit(`removing ${p.name}`, () => { S.players = S.players.filter(q => q.id !== d.id); }); },
+  role(d) { openSheet({t:'role', id:d.id}); },
+  lock(d) { const id = ui.sheet.id; ui.sheet = null; commit('a pre-assigned role', () => { P(id).lock = d.r || null; }); },
+  draw() { if (rolePlan(S.players).broken) openSheet({t:'warn'}); else draw(); },
+  draw2: draw, skipanim: endAnim,
+  start() { ui.anim = 'order'; commit('the turn order', () => { S.order = shuffle(S.players.map(p => p.id)); S.phase = 'order'; say('Turn order: ' + inOrder().map(p => p.name).join(', ') + '.'); }); animOrder(); stayAwake(); },
+  begin() { commit('starting the game', () => { S.phase = 'play'; S.idx = -1; advance(); }); },
+  open() { openSheet({t:'open'}); },
+  steal() { openSheet({t:'steal'}); },
+  target(d) { const me = P(acting().pid), v = P(d.id), tr = !!d.tr; if (tr || blockers(me, v).length) return openSheet({t:'attempt', id:v.id, tr}); ui.sheet = {t:'attempt', id:v.id}; finishSteal(false); },
+  steal2() { finishSteal(ui.sheet.tr); },
+  block(d) { const v = P(ui.sheet.id), b = P(d.id); ui.sheet = null; commit(`${b.name}'s Loyalty`, () => doBlock(b, v)); splash('Loyalty', `${b.name} shields ${v.name}${b.exposed ? ' and is exposed' : ' and gives up their turn'}`, 'atreides'); openSheet({t:'steal'}); },
+  next() { if (S.queue.length) return openSheet({t:'skip'}); commit('moving to the next turn', advance); },
+  skip2() { ui.sheet = null; const p = P(S.queue[0].pid); commit(`passing over ${p.name}`, skipTurn); },
+  keep() { const p = P(S.final.pid); commit('ending the game', () => finish(`${p.name} kept ${giftOf(p).name}. The game is over.`)); },
+  power(d) { openSheet({atreides:{t:'loyalty'}, harkonnen:{t:'steal', tr:true}, bene:{t:'voice'}, lisan:{t:'ride'}}[d.r]); if (d.r === 'bene') { const r = powerState('bene').rdy; if (r.length === 1) { ui.sheet.by = r[0].id; ui.sheet.solo = true; drawSheet(true); } } },
+  vby(d) { ui.sheet.by = d.id; drawSheet(true); }, vmode(d) { ui.sheet.mode = d.m; drawSheet(true); }, vx(d) { ui.sheet.x = d.id; drawSheet(true); }, vy(d) { ui.sheet.y = d.id; drawSheet(true); },
+  vback() { const s = ui.sheet; if (s.y) s.y = null; else if (s.x) s.x = null; else s.mode = null; drawSheet(true); },
+  vgo() { const s = ui.sheet, by = P(s.by), x = P(s.x), y = P(s.y); ui.sheet = null; const r = commit(`${by.name}'s Voice`, () => doVoice(by, s.mode, x, y)); splash('The Voice', s.mode === 'swap' ? `${x.name} and ${y.name} swap gifts` : `${x.name} steals from ${y.name}`, 'bene'); if (r.sealed) splash('Claimed by the Emperor', `${r.g.name} is locked`, 'lisan'); },
+  ride(d) { ui.sheet = null; commit('the Sandworm', () => startWorm(d.id)); },
+  wpick() { S.worm.stage = 'pick'; save(); render(); },
+  wtake(d) {
+    const p = P(S.worm.by), v = P(d.id), own = giftOf(p), r = commit(`${p.name} riding the worm`, () => doRide(v));
+    splash('Ride the Worm', `${p.name} takes ${r.g.name} from ${v.name}` + (own ? `. ${v.name} gets ${own.name}` : ''), 'lisan');
+    if (r.sealed) splash('Claimed by the Emperor', `${r.g.name} is locked`, 'lisan');
+  },
+  player(d) { openSheet({t:'player', id:d.id}); },
+  tv() { openSheet({t:'tv'}); },
+  unlink() { forget(); closeSheet(); toast('TV disconnected'); },
+  tvon() { tvOn(); }, tvoff: tvOff,
+  tvfull() { const d = document; try { (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen()).catch(() => {}); } catch (e) {} },
+  tvsound() { cfg.sound = !cfg.sound; tvBar(); if (cfg.sound) thud(); },
+  upright() { sideOff = true; setSide(); }
+};
+const FORM = {
+  join() {
+    const c = $('#tvcode').value.toUpperCase().replace(/[^A-Z]/g, '');
+    if (c.length !== 5) { toast('The code on the TV has 5 letters'); return $('#tvcode').focus(); }
+    $('#tvcode').blur(); dial(c);
+  },
+  add() {
+    const names = $('#newname').value.split(/[,\n]/).map(s => s.trim().slice(0, 40)).filter(Boolean); if (!names.length) return $('#newname').focus();
+    const have = new Set(S.players.map(p => p.name.toLowerCase())), add = [], dup = [];
+    names.forEach(n => { if (have.has(n.toLowerCase())) dup.push(n); else { have.add(n.toLowerCase()); add.push(n); } });
+    if (add.length) commit(`adding ${add.join(', ')}`, () => add.forEach(name => S.players.push({id:'p' + S.seq++, name, lock:null})));
+    if (dup.length) toast(`${dup.join(', ')} is already on the list`);
+    $('#newname').focus({preventScroll:true});
+  },
+  open() {
+    const name = $('#gname').value.trim(), sp = $('#gspice').checked, last = S.phase === 'last', p = last ? giftless()[0] : P(acting().pid);
+    ui.sheet = null;
+    commit(`${p.name} opening a gift`, () => { if (last) { newGift(p, name, sp); if (!giftless().length) toFinal(); } else doOpen(name, sp); });
+    tell(sp ? 'The Spice!' : 'New gift', `${p.name} opened ${giftOf(p).name}`, p.role);
+    thud();
+  },
+  edit() {
+    const p = P(ui.sheet.id), g = giftOf(p), name = $('#ename').value.trim() || p.name, gn = g && ($('#egift').value.trim() || g.name), sp = g && $('#espice').checked;
+    if (S.players.some(q => q.id !== p.id && q.name.toLowerCase() === name.toLowerCase())) return toast(`${name} is already in the game`);
+    ui.sheet = null;
+    commit(`editing ${p.name}`, () => { p.name = name; if (g) { g.name = gn; if (sp) S.spice = g.id; else if (S.spice === g.id) S.spice = null; } });
+  }
+};
+document.addEventListener('click', e => {
+  if (e.target.id === 'sheet') return closeSheet();
+  const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+  /* after a refresh, the first real move starts feeding the TV again */
+  if (S.phase !== 'setup' && ['target', 'wpick'].includes(b.dataset.a)) armed = true;
+  audio(); ACT[b.dataset.a](b.dataset);
+});
+document.addEventListener('submit', e => { e.preventDefault(); audio(); FORM[e.target.dataset.f](); });
+document.addEventListener('change', e => {
+  const d = e.target.dataset;
+  if (d.c === 'pre') { ui.preassign = e.target.checked; render(); }
+  if (d.c === 'cfg') { cfg[d.k] = e.target.checked; save(); }
+});
+document.addEventListener('keydown', e => {
+  if (tv) return;
+  if (e.key === 'Escape') { if (splashes.length) nextSplash(); else if (ui.sheet) closeSheet(); }
+  if (e.key === 'Tab' && ui.sheet) {
+    const f = [...$('#sheet').querySelectorAll('button:not(:disabled),input,summary')]; if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+  }
+});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (tv || live()) stayAwake(); fails = 0; tryAt = 0; checkLink(); });
+
+/* ============================================================
+   TV LINK: the phone sends its game, the TV screen listens
+   ============================================================ */
+/* The TV shows a five-letter code and the phone dials it. A public matchmaking server (PeerJS) only
+   introduces the two screens; the game then goes straight from the phone to the TV, encrypted.
+   Two windows in one browser need no code: a BroadcastChannel links them.
+   Locked roles are stripped before anything is sent. */
+const TVKEY = 'dirty-santa-arrakis-tv', LINKKEY = 'dirty-santa-arrakis-link';
+const MEET = 'wss://0.peerjs.com/peerjs?key=peerjs&version=1.5.4', TVID = 'tvboard-';
+const ICE = {iceServers:[{urls:'stun:stun.l.google.com:19302'}, {urls:['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username:'peerjs', credential:'peerjsp'}]};
+const secret = (n, from='ABCDEFGHJKLMNPQRSTUVWXYZ') => [...crypto.getRandomValues(new Uint32Array(n))].map(x => from[x % from.length]).join('');
+const DEV = secret(12);
+let chan = null, sendT, lastSent = '', stamp = 0;
+let mine = null;                 /* this screen's own code as a TV: {code, key} */
+let dialing = '', why = '';      /* phone: the TV code to call, and how that is going */
+let meet = null, met = false;    /* the matchmaking socket, and whether it answered */
+let cur = null, next = null;     /* the live connection, and one still being set up */
+let calls = 0, fails = 0, tryAt = 0, hadPhone = false, bootAt = Date.now();
+
+const tvAddress = () => location.host + location.pathname.replace(/(index\.html|tv\/?)$/, '') + 'tv';
+const linkText = () => ({look:'Looking for the TV…', none:'No TV is showing that code right now. Check the letters, and that the TV page is still open.', blocked:'Found the TV, but the two screens can\'t connect. Put both on the same Wi-Fi, or mirror the phone instead.', off:'Can\'t get online. Check this phone\'s internet.'})[why] || '';
+function remember() { try { localStorage.setItem(LINKKEY, JSON.stringify({mine, dialing, at:Date.now()})); } catch (e) {} }
+
+function tell(title, sub, role) { evN = Math.max(evN + 1, Date.now()); evs = [...evs, {n:evN, title, sub, role}].slice(-4); sync(); }
+function extras() {
+  const s = ui.sheet, a = acting(); let ask = null;
+  if (s && s.t === 'attempt' && a) { const v = P(s.id), b = blockers(P(a.pid), v); if (b.length) ask = {v:v.id, b:b.map(p => p.id), tr:!!s.tr}; }
+  return {anim:ui.anim, ask, evs};
+}
+const outgoing = () => JSON.stringify({dev:DEV, s:{...S, players:S.players.map(({lock, ...p}) => p), log:[]}, cfg:{lockLimit:cfg.lockLimit}, x:extras()});
+function sync() {
+  if (tv) return;
+  if (side) tvDraw(extras());
+  if (armed) { clearTimeout(sendT); sendT = setTimeout(send, 40); }
+}
+function send() {
+  if (tv || !armed) return;
+  const j = outgoing(); if (j === lastSent) return;
+  lastSent = j; stamp = Math.max(stamp + 1, Date.now());
+  const doc = {...JSON.parse(j), t:stamp};
+  try { if (chan) chan.postMessage(doc); } catch (e) {}
+  if (cur) pass(cur, JSON.stringify(doc));
+}
+/* A TV draws only what a real game can contain: the code is short, so a stranger could guess one */
+function okGame(d) {
+  const id = v => typeof v === 'string' && /^\w{1,24}$/.test(v), ids = a => Array.isArray(a) && a.every(id), txt = v => typeof v === 'string' && v.length <= 200;
+  const s = d && d.s, x = d && d.x; if (!s || !x || !d.cfg || !Array.isArray(s.players) || !Array.isArray(s.gifts) || !Array.isArray(s.queue) || !ids(s.order)) return false;
+  return s.players.length <= 99 && s.gifts.length <= 99 && ['setup', 'roles', 'order', 'play', 'last', 'final', 'results'].includes(s.phase)
+    && s.players.every(p => p && id(p.id) && txt(p.name) && (!p.role || Object.hasOwn(ROLES, p.role)) && (!p.gift || id(p.gift)))
+    && s.gifts.every(g => g && id(g.id) && txt(g.name) && Number.isInteger(g.steals) && g.steals >= 0 && g.steals < 1000)
+    && s.queue.every(q => q && id(q.pid)) && (!x.anim || ['roles', 'order'].includes(x.anim))
+    && (!x.evs || Array.isArray(x.evs) && x.evs.length < 9 && x.evs.every(v => v && Number.isFinite(v.n) && txt(v.title) && txt(v.sub) && (!v.role || Object.hasOwn(ROLES, v.role))));
+}
+function receive(d) {
+  if (!tv || !okGame(d)) return;
+  if (got && got.dev === d.dev && !(d.t > got.t)) return;
+  got = JSON.parse(JSON.stringify(d));
+  S = {...fresh(), ...got.s}; calmWorm(); cfg.lockLimit = Math.min(9, Math.max(1, +got.cfg.lockLimit || 3));
+  tvDraw(got.x);
+}
+
+/* ---- connection */
+const post = (type, c, body) => { if (meet && meet.readyState === 1) meet.send(JSON.stringify({type, dst:c.peer, payload:{type:'data', connectionId:c.n, ...body}})); };
+function pass(c, text) { try { c.dc.send(text); } catch (e) { drop(c); } }
+function drop(c) {
+  if (!c || c.gone) return;
+  c.gone = true;
+  if (c === next) next = null;
+  if (c === cur) { cur = null; if (!tv) { tryAt = 0; linked(); } }
+  try { c.pc.close(); } catch (e) {}
+}
+function hangUp() { drop(next); drop(cur); const w = meet; meet = null; met = false; if (w) w.close(); }
+function newLink(peer, n) {
+  const c = {peer, n, pc:new RTCPeerConnection(ICE), dc:null, born:Date.now(), heard:0, gone:false, answered:false, q:Promise.resolve()};
+  c.pc.onicecandidate = e => { if (e.candidate) post('CANDIDATE', c, {candidate:e.candidate}); };
+  c.pc.onconnectionstatechange = () => { if (c.pc.connectionState === 'failed' && c === cur) drop(c); };
+  return c;
+}
+function wire(c, dc) {
+  c.dc = dc;
+  const up = () => {
+    if (c.gone || c === cur) return;
+    const old = cur; cur = c; if (next === c) next = null; c.heard = Date.now();
+    if (old) { if (old.peer !== c.peer) pass(old, 'bye'); setTimeout(() => drop(old), 300); }
+    if (tv) { hadPhone = true; tvNote(''); } else { fails = 0; why = ''; armed = true; lastSent = ''; linked(); send(); }
+  };
+  dc.onopen = up;
+  dc.onmessage = e => {
+    if (c.gone) return;
+    c.heard = Date.now();
+    if (e.data === 'hi') return;
+    if (e.data === 'bye') { if (tv) drop(c); else { forget(); toast('Another phone is running the TV now'); } return; }
+    if (tv && c === cur && typeof e.data === 'string' && e.data.length < 3e5) { let d; try { d = JSON.parse(e.data); } catch (x) { return; } receive(d); }
+  };
+  dc.onclose = () => drop(c);
+  if (dc.readyState === 'open') up();
+}
+function goMeet() {
+  if (meet) return;
+  if (tv && !mine) { mine = {code:secret(5), key:secret(12)}; remember(); }
+  let ws, beat, quiet;
+  try { ws = meet = new WebSocket(`${MEET}&id=${tv ? TVID + mine.code : 'tvphone-' + DEV}&token=${tv ? mine.key : DEV}`); } catch (e) { return; }
+  const ready = () => { if (meet !== ws || met) return; met = true; net = 'ok'; if (tv) { tvBar(); if (!got) tvDraw({}); } else checkLink(); };
+  ws.onopen = () => { beat = setInterval(() => { if (ws.readyState === 1) ws.send('{"type":"HEARTBEAT"}'); }, 5000); quiet = setTimeout(ready, 1500); }; /* it says OPEN only to newcomers */
+  ws.onclose = () => { clearInterval(beat); clearTimeout(quiet); if (meet === ws) { meet = null; met = false; } };
+  ws.onmessage = e => {
+    if (meet !== ws) return;
+    let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+    const p = m.payload || {};
+    if (m.type === 'OPEN') return ready();
+    if (m.type === 'ID-TAKEN') { clearTimeout(quiet); if (tv) { mine = null; } return; } /* someone has this code: the next try makes a new one */
+    if (m.type === 'OFFER' && tv && p.sdp) {
+      drop(next); const c = next = newLink(m.src, p.connectionId);
+      c.pc.ondatachannel = v => wire(c, v.channel);
+      c.q = c.pc.setRemoteDescription(p.sdp).then(() => c.pc.createAnswer()).then(a => c.pc.setLocalDescription(a)).then(() => post('ANSWER', c, {sdp:c.pc.localDescription})).catch(() => drop(c));
+      return;
+    }
+    if (m.type === 'EXPIRE' && !tv && next && !next.answered) return missed('none');
+    const c = [next, cur].find(c => c && c.peer === m.src && c.n === p.connectionId); if (!c) return;
+    if (m.type === 'ANSWER' && !tv && p.sdp) { c.answered = true; c.q = c.pc.setRemoteDescription(p.sdp).catch(() => drop(c)); }
+    if (m.type === 'CANDIDATE' && p.candidate && (tv || c.answered)) c.q = c.q.then(() => c.pc.addIceCandidate(p.candidate)).catch(() => {});
+  };
+}
+function missed(reason) { drop(next); fails++; tryAt = Date.now() + Math.min(30000, 1500 * 2 ** fails); why = reason; showWhy(); }
+function call() {
+  const c = next = newLink(TVID + dialing, 'dc_' + DEV.toLowerCase() + ++calls);
+  if (!why) { why = 'look'; showWhy(); }
+  wire(c, c.pc.createDataChannel('board'));
+  c.pc.createOffer().then(o => c.pc.setLocalDescription(o)).then(() => post('OFFER', c, {sdp:c.pc.localDescription, label:'board', reliable:true, serialization:'raw'})).catch(() => drop(c));
+}
+function dial(code) { hangUp(); dialing = code; fails = 0; tryAt = 0; why = 'look'; bootAt = Date.now(); remember(); showWhy(); checkLink(); }
+function forget() { if (cur) { const c = cur; pass(c, 'bye'); cur = null; setTimeout(() => drop(c), 300); } hangUp(); dialing = ''; why = ''; remember(); linked(); }
+/* Every two seconds: say hello, notice a silent screen, and (re)connect */
+function checkLink() {
+  const now = Date.now();
+  if (cur) { if (now - cur.heard > 8000) drop(cur); else if (cur.dc.readyState === 'open') pass(cur, 'hi'); }
+  if (next && now - next.born > 15000) { if (tv) drop(next); else missed(next.answered ? 'blocked' : 'none'); }
+  if (!canLink) return;
+  if (tv) {
+    goMeet();
+    if (!got && !met && now - bootAt > 10000 && net !== 'slow') { net = 'slow'; tvDraw({}); }
+    if (hadPhone && !cur && got) tvNote('Waiting for the phone. Code ' + (mine ? mine.code : ''));
+  } else if (dialing && !cur && !next && document.visibilityState === 'visible') {
+    if (!met) { goMeet(); if (now - bootAt > 10000 && why !== 'off') { why = 'off'; showWhy(); } }
+    else if (now >= tryAt) call();
+  }
+}
+function showWhy() { const e = $('#tvstat'); if (e) e.textContent = linkText(); }
+function linked() {
+  const was = tvs; tvs = cur ? 1 : 0; if (tvs === was) return;
+  const i = $('#tvicon'); if (i) i.toggleAttribute('hidden', !tvs);
+  if (ui.sheet && ['tv', 'menu'].includes(ui.sheet.t)) drawSheet();
+  if (tvs) toast('TV connected');
+}
+const canLink = 'RTCPeerConnection' in window && 'WebSocket' in window;
+function connect() {
+  try {
+    chan = new BroadcastChannel('dirty-santa-arrakis');
+    chan.onmessage = e => { const d = e.data; if (d && d.hello) { if (!tv && S.players.length) chan.postMessage({...JSON.parse(outgoing()), t:stamp || 1}); } else receive(d); };
+    if (tv) chan.postMessage({hello:1});
+  } catch (e) { chan = null; }
+  if (!canLink) { net = 'none'; if (tv) tvDraw({}); }
+  setInterval(checkLink, 2000); checkLink();
+}
+function recall() {
+  try {
+    const d = JSON.parse(localStorage.getItem(LINKKEY) || 'null'); if (!d) return;
+    const ok = c => typeof c === 'string' && /^[A-Z]{5}$/.test(c);
+    if (d.mine && ok(d.mine.code) && /^[A-Z]{12}$/.test(d.mine.key)) mine = d.mine;
+    if (ok(d.dialing) && Date.now() - d.at < 864e5) dialing = d.dialing; /* pick up tonight's TV again, not last year's */
+  } catch (e) {}
+}
+
+/* ============================================================
+   TV BOARD
+   ============================================================ */
+let tvKey = '', tvT = [], tvSeen = null, tvHeld = {}, tvQ = [], tvQT, barT;
+const tvAt = (ms, fn) => tvT.push(setTimeout(fn, ms));
+const tvWord = (t, max, w, o={}) => disp(t, max, {...o, tv:w});
+const tvSize = (n, w, max) => { const long = Math.max(...n.split(/\s+/).map(x => x.length)); return Math.max(2.4, Math.min(max, w / (long * .62), n.length > 24 ? 4 : 99)).toFixed(2); };
+/* full-screen words: as large as the number of lines allows */
+const tvBig = t => { const n = t.split(' ').length; return n > 3 ? tvWord(t, 8.6, 88, {mid:true}) : n === 3 ? tvWord(t, 10.5, 88, {mid:true, stack:true}) : tvWord(t, 13, 88, {mid:true, stack:t.length > 11}); };
+const tvRole = r => ROLES[r].name.replace('-', '‑'); /* keeps "al-Gaib" on one line */
+const tvHead = (l, r='') => `<header class="tvh"><h2>${l}</h2><p>${r}</p></header>`;
+const tvCard = (p, o) => `<div class="tvk ${p.role ? 'r-' + p.role : ''} ${o.cls || ''}" data-card="${p.id}"><div class="h">${o.sig && p.role ? sig(p.role) : ''}<b>${esc(p.name)}</b>${o.right || ''}</div>${o.text ? `<p class="${o.dim ? 'no' : ''}">${o.text}</p>` : ''}${o.tags ? `<div class="tags">${o.tags}</div>` : ''}</div>`;
+const tvGrid = (cards, max=1.45) => `<div class="tvg" data-max="${max}">${cards.join('')}</div>`;
+/* big parties: a slimmer side panel, and cards without the extras that colour and the footer already show */
+const crowd = () => S.players.length > 14, paneW = () => crowd() ? 19.5 : 27, tvp = () => `<div class="tvp ${crowd() ? 'many' : ''}">`;
+const tvPane = (role, top, name, word, text, foot='') => `<aside class="tvl ${role ? 'r-' + role : ''}">${role ? sig(role, 'sig') : ''}<p class="a">${top}</p><div class="m"><h1 style="font-size:calc(var(--u)*${tvSize(name, paneW(), 6.8)})">${esc(name)}</h1>${word}<p class="c">${esc(text)}</p></div><div class="nx">${foot}</div></aside>`;
+const tvFoot = fn => `<footer class="tvf">${['atreides', 'harkonnen', 'bene', 'lisan'].map(r => { const all = S.players.filter(p => p.role === r); if (!all.length) return ''; const [b, t, out] = fn(r, all); return `<div class="r-${r} ${out ? 'out' : ''}">${sig(r)}<b>${b}</b><span>${t}</span></div>`; }).join('')}</footer>`;
+const TVWHY = {'just taken from them':"Can't take back", 'shielded by Loyalty this turn':'Shielded', 'same house':'Same house', 'locked, and same house':'Same house'};
+
+function tvTags(p, off) {
+  const g = giftOf(p), t = [];
+  if (isExposed(p)) t.push('<span class="tag exp">Exposed</span>');
+  if (g && isLocked(g)) t.push('<span class="tag lck">Locked</span>');
+  if (g && S.spice === g.id) t.push('<span class="tag spc">The Spice</span>');
+  if (off) t.push(`<span class="tag off">${off}</span>`);
+  if (p.skipped) t.push('<span class="tag">Gets a last gift</span>');
+  if (p.used && !crowd()) t.push(`<span class="tag used">${ROLES[p.role].power} used</span>`);
+  return t.join('');
+}
+function upNext() {
+  const w = S.worm, ids = [...S.queue.slice(w ? 0 : 1).map(q => q.pid), ...S.order.slice(S.idx + 1).filter(id => !P(id).gift && !P(id).skipped)];
+  return [...new Set(ids)].filter(id => !w || id !== w.by).slice(0, 3).map(id => P(id).name);
+}
+const TVS = {
+  wait: () => {
+    const say = (h, p) => `<h2>${h}</h2><p>${p}</p>`;
+    return `<div class="tvz">${SCENE}<div class="in" style="grid-template-rows:none;align-content:start">${tvWord('Dirty Santa', 7, 50, {stack:true})}${
+      net === 'none' ? say("This browser can't follow the phone", 'Use a computer plugged into the TV, or mirror the phone and turn it sideways.')
+      : net === 'slow' ? say('Trying to get online', "Check this screen's internet connection.")
+      : net === 'ok' && mine ? `<h2>Type this code on the phone</h2><div class="code">${mine.code}</div><p>In the game on the phone, open Menu, then TV screen.</p>`
+      : say('Getting a code', 'One moment.')}</div></div>`;
+  },
+  setup: () => `<div class="tvz">${SCENE}<div class="in">${tvWord('Dirty Santa', 7, 50, {stack:true})}<h2>${S.players.length ? `${plural(S.players.length, 'player')} so far` : 'Who is playing?'}</h2>${tvGrid(S.players.map(p => tvCard(p, {})), 1.2)}</div></div>`,
+  roles: x => `<div class="tvr full">${tvHead(tvWord(x.anim ? 'The spice decides' : 'Fate is written', 3.4, 60))}${tvGrid(S.players.map(p => x.anim ? tvCard({id:p.id, name:p.name}, {cls:'has', text:`<span style="visibility:hidden">Harkonnen Gesserit</span>`}) : tvCard(p, {cls:'has', sig:1, text:tvRole(p.role)})), 1.5)}${tvFoot(r => [ROLES[r].power, ROLES[r].tip])}</div>`,
+  order: x => {
+    const f = P(S.order[0]);
+    if (x.anim) return `<div class="tvl" style="height:100%;justify-content:center;text-align:center"><p class="a" style="font-size:calc(var(--u)*3.4)">Who goes first?</p><h1 id="tvreel" style="font-size:calc(var(--u)*9);min-height:2.2em;display:grid;place-items:center">&nbsp;</h1></div>`;
+    return `${tvp()}${tvPane(f.role, 'Player 1', f.name, tvWord('Goes first', 3.4, paneW()), 'Player 1 also gets one final steal when every gift is open.')}<div class="tvr" style="grid-template-rows:auto minmax(0,1fr)">${tvHead('Turn order')}${tvGrid(inOrder().map((p, i) => tvCard({...p, name:`${i + 1}. ${p.name}`}, {cls:'has', sig:!crowd()})), 1.5)}</div></div>`;
+  },
+  play: () => {
+    const n = S.worm ? {a:{pid:S.worm.by}, who:P(S.worm.by), title:'Ride the Worm', line:'Takes any gift from anyone. Even a locked one, and no one can block it.'} : situation(), a = n.a, T = targets(S.worm ? null : a), off = new Map(), w = wrapped(), up = S.phase === 'play' ? upNext() : [];
+    T.no.forEach(t => off.set(t.v.id, TVWHY[t.why])); T.tr.forEach(t => off.set(t.v.id, 'Needs Treachery'));
+    return `${tvp()}${tvPane(n.who.role, n.title, n.who.name, tvWord(ROLES[n.who.role].name, 2.7, paneW()), n.line, up.length ? `<small>Up next</small>${esc(up.join(', '))}` : S.phase === 'play' ? `<small>Up next</small>${giftless().some(p => p.skipped) ? 'The last gifts' : 'The final steal'}` : '')}
+      <div class="tvr">${tvHead(w ? `${plural(w, 'gift')} still wrapped` : 'Every gift is open', `A gift locks after ${plural(cfg.lockLimit, 'steal')}`)}
+      ${tvGrid(inOrder().map(p => { const g = giftOf(p); return tvCard(p, {sig:!crowd(), cls:`${g ? 'has' : ''} ${a && a.pid === p.id ? 'now' : ''} ${g && tvHeld.on && tvHeld[p.id] !== g.id ? 'hit' : ''}`, right:g ? pips(g) : '', text:g ? esc(g.name) : 'No gift yet', dim:!g, tags:tvTags(p, g && off.get(p.id))}); }))}
+      ${tvFoot((r, all) => { const left = all.filter(p => !p.used).length; return [ROLES[r].power, !left ? 'Used up' : all.length === 1 ? 'Ready' : `${left} of ${all.length} left`, !left]; })}</div></div>`;
+  },
+  results: () => {
+    const sg = S.spice && G(S.spice), sh = sg && holder(sg);
+    return `${tvp()}${sh ? tvPane('', tvWord('The Spice', 4.4, paneW()), sh.name, '', `controls the Spice: ${sg.name}`) : `<aside class="tvl"><div class="m" style="margin:auto 0">${tvWord('The desert has chosen', 5, paneW(), {stack:true})}<p class="c">Every gift has found its owner.</p></div></aside>`}
+      <div class="tvr" style="grid-template-rows:auto minmax(0,1fr)">${tvHead('Who ended up with what')}${tvGrid(inOrder().map(p => { const g = giftOf(p); return tvCard(p, {sig:!crowd(), cls:'has' + (sh && sh.id === p.id ? ' spiced' : ''), text:g ? esc(g.name) : 'No gift'}); }), 1.5)}</div></div>`;
+  },
+  alert: () => `<div class="tvw"><div class="maw"><div class="shake">${maw()}</div></div><div class="x shake">${tvWord('Shai-Hulud rises', 10, 42, {stack:true})}<p>${esc(P(S.worm.by).name)} rides the worm. ${RIDE}</p></div></div>`
+};
+function tvAsk(k) {
+  const a = acting(), v = P(k.v), b = k.b.map(id => P(id).name);
+  return `<div class="flood r-atreides" style="position:absolute;inset:0;background:var(--c);color:var(--ci)">${tvWord('Loyalty?', 12, 80, {mid:true})}<p>${esc(P(a.pid).name)} wants ${esc(giftOf(v).name)} from ${esc(v.name)}${k.tr ? ', using Treachery' : ''}</p><p style="font-size:calc(var(--u)*3)">${esc(b.length > 1 ? b.slice(0, -1).join(', ') + ' or ' + b[b.length - 1] : b[0])} can block it</p></div>`;
+}
+/* Biggest text that still fits: try each column count, keep the one that allows the largest cards */
+function tvFit() {
+  document.querySelectorAll('#tv .tvg').forEach(g => {
+    const n = g.children.length, set = (c, k) => { g.style.setProperty('--n', c); g.style.setProperty('--k', k); }; if (!n) return;
+    const tall = () => g.scrollHeight <= g.clientHeight + 1;
+    const wide = () => [...g.querySelectorAll('b,p,.tags'), ...g.children].every(t => t.scrollWidth <= t.clientWidth + 1 && (t.tagName !== 'P' || t.scrollHeight <= t.clientHeight + 2));
+    let best = null;
+    for (const any of [false, true]) {
+      g.classList.toggle('any', any);
+      const ok = (c, k) => { set(c, k); return tall() && (any || wide()); };
+      for (let c = 1; c <= Math.min(6, n); c++) {
+        let lo = best ? best[1] + .03 : .4, hi = +g.dataset.max;
+        if (lo > hi || !ok(c, lo)) continue;
+        if (ok(c, hi)) lo = hi; else while (hi - lo > .03) { const k = (lo + hi) / 2; if (ok(c, k)) lo = k; else hi = k; }
+        best = [c, lo];
+      }
+      if (best && best[1] >= .55) break;
+    }
+    set(...(best || [Math.min(5, n), .5]));
+  });
+}
+function tvDraw(x) {
+  if (!$('#tvs')) tvMount();
+  x = x || {};
+  const w = S.worm, a = acting(), e = $('#tvs'), evl = x.evs || [];
+  const scr = tv && !got ? 'wait' : w && w.stage === 'alert' ? 'alert' : S.phase === 'last' || S.phase === 'final' ? 'play' : S.phase;
+  const key = [scr, scr === 'play' ? [S.phase, S.idx, a && a.pid, !!x.ask, !!w] : x.anim || ''].join(':'), isNew = key !== tvKey;
+  const moving = (scr === 'roles' || scr === 'order') && x.anim;
+  if (isNew || !moving) {
+    if (isNew) { tvT.forEach(clearTimeout); tvT = []; }
+    tvKey = key; e.className = isNew ? '' : 'still';
+    {
+      e.innerHTML = TVS[scr](x) + (x.ask && scr === 'play' ? tvAsk(x.ask) : '');
+      tvFit();
+      if (isNew && scr === 'alert' && tv) rumble(4.5);
+      if (isNew && scr === 'roles' && x.anim) {
+        const settled = () => { if (tv) thud(); }; settled.loud = tv;
+        spinCards(e, tvAt, (c, r, set) => { c.className = `tvk has r-${r} ${set ? 'set' : ''}`; c.querySelector('p').textContent = tvRole(r); }, settled);
+      }
+      if (isNew && scr === 'order') { if (x.anim) reel('#tvreel', tvAt, tv); else if (tv) horn(196); }
+    }
+  }
+  tvHeld = {on:S.phase !== 'setup'}; S.players.forEach(p => { tvHeld[p.id] = p.gift; });
+  /* big moments, each shown once */
+  const last = evl.length ? evl[evl.length - 1].n : 0;
+  if (scr === 'wait') return;
+  if (tvSeen === null) { tvSeen = last; return; } /* just joined: don't replay the past */
+  if (!evl.length || x.ask || scr === 'alert') { tvQ = []; clearTimeout(tvQT); $('#tvo').innerHTML = ''; tvSeen = Math.max(tvSeen, last); }
+  else if (last > tvSeen) {
+    const idle = !tvQ.length;
+    tvQ.push(...evl.filter(v => v.n > tvSeen)); tvSeen = last;
+    if (idle) tvSplash(); else if (tvQ.length > 3) tvQ.splice(1, tvQ.length - 3); /* fast taps: skip ahead, stay current */
+  }
+}
+function tvSplash() {
+  const v = tvQ[0], o = $('#tvo'); if (!o) return;
+  o.className = v && v.role ? 'r-' + v.role : '';
+  o.innerHTML = v ? `<div class="flood">${tvBig(v.title)}<p>${esc(v.sub)}</p></div>` : '';
+  if (!v) return;
+  if (tv) thud();
+  tvQT = setTimeout(() => { tvQ.shift(); tvSplash(); }, 2600);
+}
+function tvMount() {
+  $('#tv').innerHTML = '<div id="tvs"></div><div id="tvo" aria-live="polite"></div><div id="tvb"></div>';
+  tvKey = ''; tvSeen = null; tvHeld = {}; tvQ = []; clearTimeout(tvQT); tvBar(); tvShowBar(6000);
+}
+function tvBar() {
+  const b = $('#tvb'); if (!b) return;
+  b.innerHTML = side ? '<span>Turn the phone upright for your buttons</span><button data-a="upright">Show my buttons</button>'
+    : `<span id="tvnote"></span>${document.fullscreenEnabled ? '<button data-a="tvfull">Full screen</button>' : ''}<button data-a="tvsound">Sound ${cfg.sound ? 'on' : 'off'}</button>${mine && canLink ? `<span>Code ${mine.code}</span>` : ''}<button data-a="tvoff">Stop being the TV</button>`;
+  if (tv && cfg.sound && !(ac && ac.state === 'running')) tvNote('Click anywhere for sound');
+}
+function tvNote(t) { const n = $('#tvnote'); if (n) { n.textContent = t; if (t) tvShowBar(8000); } }
+function tvShowBar(ms=3500) { const b = $('#tvb'); if (!b) return; b.classList.add('on'); clearTimeout(barT); barT = setTimeout(() => b.classList.remove('on'), ms); }
+function tvOn() {
+  tv = true; side = false; armed = false; got = null; clearTimers(); clearSplash(); clearTimeout(sendT);
+  ui = {sheet:null, anim:null, key:'', preassign:false}; S = fresh(); undo = [];
+  try { sessionStorage.setItem(TVKEY, '1'); } catch (e) {}
+  ['#app', '#sheet', '#over'].forEach(i => { $(i).innerHTML = ''; }); document.body.classList.add('held');
+  hangUp(); linked(); dialing = ''; hadPhone = false; bootAt = Date.now(); net = canLink ? '' : 'none';
+  $('#tv').innerHTML = ''; tvDraw({}); stayAwake(); checkLink();
+  try { if (chan) chan.postMessage({hello:1}); } catch (e) {}
+}
+function tvOff() {
+  tv = false; got = null; tvT.forEach(clearTimeout); tvT = []; clearTimeout(tvQT); hangUp();
+  try { sessionStorage.removeItem(TVKEY); } catch (e) {}
+  if (location.hash === '#tv') location.hash = '';
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  $('#tv').innerHTML = ''; S = fresh(); cfg = {...DEFAULTS}; load(); render(); setSide();
+}
+/* A phone turned sideways shows the board itself, which is what a mirrored TV needs */
+const flat = matchMedia('(orientation:landscape) and (min-width:560px) and (max-height:520px) and (pointer:coarse)');
+let sideOff = false;
+function setSide() {
+  if (tv) return;
+  const on = flat.matches && !sideOff; if (on === side) return;
+  side = on; $('#app').inert = on; hold();
+  tvT.forEach(clearTimeout); tvT = []; clearTimeout(tvQT); $('#tv').innerHTML = '';
+  if (on) tvDraw(extras());
+}
+flat.addEventListener('change', () => { sideOff = false; setSide(); });
+addEventListener('resize', () => { if (tv || side) tvFit(); });
+addEventListener('hashchange', () => { if (location.hash === '#tv' && !tv) tvOn(); });
+['pointermove', 'pointerdown', 'keydown'].forEach(t => $('#tv').addEventListener(t, () => tvShowBar()));
+document.addEventListener('pointerdown', () => { if (tv) { audio(); const n = $('#tvnote'); if (n && /sound/.test(n.textContent)) n.textContent = ''; } });
+
+let wantTV = location.hash === '#tv';
+try { wantTV = wantTV || sessionStorage.getItem(TVKEY) === '1'; } catch (e) {}
+recall();
+if (wantTV) tvOn(); else { load(); save(); render(); setSide(); }
+connect();
+
+</script>
+</body>
+</html>
