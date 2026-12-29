@@ -1,0 +1,18 @@
+{
+  "id": "/dune-santa/",
+  "launch_handler": { "client_mode": ["focus-existing", "auto"] },
+  "name": "Dirty Santa on Arrakis",
+  "short_name": "Dirty Santa",
+  "description": "A phone game master for a Dune-themed Dirty Santa gift exchange, with a big board for the TV.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1a30",
+  "theme_color": "#0b1a30",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

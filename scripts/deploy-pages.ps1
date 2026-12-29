@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 Set-Location $root
 # Only these files are public. Add new ones here on purpose.
-$files = 'index.html', 'tv/index.html', 'README.md', 'scripts/deploy-pages.ps1'
+$files = 'index.html', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'tv/index.html', 'README.md', 'scripts/deploy-pages.ps1'
 
 $check = Join-Path ([IO.Path]::GetTempPath()) "dune-santa-check-$PID.js"
 $body = Join-Path ([IO.Path]::GetTempPath()) "dune-santa-deploy-$PID.json"
